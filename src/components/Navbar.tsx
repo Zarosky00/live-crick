@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Gift, LogIn, LogOut, Radio, Timer, Trophy, UserRound, Zap } from "lucide-react";
+import { Gift, LogIn, LogOut, Radio, ShieldCheck, Timer, Trophy, UserRound, Zap } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthDialog } from "@/hooks/useAuthDialog";
 import { useToast } from "@/hooks/useToast";
@@ -21,9 +21,11 @@ const LINKS = [
 
 function NavLinks({ className }: { className?: string }) {
   const pathname = usePathname();
+  const { isAdmin } = useAuth();
+  const links = isAdmin ? [...LINKS, { href: "/admin", label: "Admin", icon: ShieldCheck } as const] : LINKS;
   return (
     <nav className={className} aria-label="Primary">
-      {LINKS.map(({ href, label, icon: Icon }) => {
+      {links.map(({ href, label, icon: Icon }) => {
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
           <Link
@@ -82,9 +84,19 @@ function ProfileMenu() {
           <div className="px-2 py-1.5">
             <p className="truncate text-sm font-semibold text-white">{user.username}</p>
             <p className="truncate text-xs text-slate-500">
-              {USE_MOCK_DATA ? "Demo player (mock mode)" : user.isAnonymous ? "Guest account" : user.email}
+              {USE_MOCK_DATA ? "Demo player (mock mode)" : user.role === "admin" ? "Administrator" : "Player"}
             </p>
           </div>
+          {user.role === "admin" ? (
+            <Link
+              href="/admin"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="mt-1 flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-violet-300 hover:bg-slate-800"
+            >
+              <ShieldCheck className="size-4" /> Admin panel
+            </Link>
+          ) : null}
           <Link
             href="/predictions"
             role="menuitem"

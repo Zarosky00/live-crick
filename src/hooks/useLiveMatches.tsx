@@ -62,7 +62,7 @@ function trimMarkets(markets: PredictionMarket[], matches: Match[]): PredictionM
   return markets.filter(
     (m) =>
       ids.has(m.matchId) &&
-      (m.type === "match_winner" || m.settledAt === null || new Date(m.settledAt).getTime() > cutoff),
+      (m.overNumber === null || m.settledAt === null || new Date(m.settledAt).getTime() > cutoff),
   );
 }
 
@@ -93,7 +93,7 @@ function useSupabaseFeed(): FeedState {
         .from("markets")
         .select("*")
         .in("match_id", ids)
-        .or(`status.in.(open,locked),market_type.eq.match_winner,settled_at.gte.${since}`)
+        .or(`status.in.(open,locked),over_number.is.null,settled_at.gte.${since}`)
         .order("created_at");
       if (error) {
         setState((s) => ({ ...s, loading: false, error: error.message }));

@@ -19,7 +19,9 @@ export type Database = {
           amount: number
           balance_after: number
           created_at: string
+          created_by: string | null
           id: string
+          note: string | null
           reference_id: string | null
           type: Database["public"]["Enums"]["coin_transaction_type"]
           user_id: string
@@ -28,7 +30,9 @@ export type Database = {
           amount: number
           balance_after: number
           created_at?: string
+          created_by?: string | null
           id?: string
+          note?: string | null
           reference_id?: string | null
           type: Database["public"]["Enums"]["coin_transaction_type"]
           user_id: string
@@ -37,7 +41,9 @@ export type Database = {
           amount?: number
           balance_after?: number
           created_at?: string
+          created_by?: string | null
           id?: string
+          note?: string | null
           reference_id?: string | null
           type?: Database["public"]["Enums"]["coin_transaction_type"]
           user_id?: string
@@ -116,11 +122,13 @@ export type Database = {
           id: string
           score_json: Json
           series_name: string
+          source: string
           starts_at: string
           status: Database["public"]["Enums"]["match_status"]
           team_a: string
           team_b: string
           updated_at: string
+          venue: string | null
         }
         Insert: {
           external_match_id?: string | null
@@ -128,11 +136,13 @@ export type Database = {
           id?: string
           score_json?: Json
           series_name: string
+          source?: string
           starts_at: string
           status?: Database["public"]["Enums"]["match_status"]
           team_a: string
           team_b: string
           updated_at?: string
+          venue?: string | null
         }
         Update: {
           external_match_id?: string | null
@@ -140,11 +150,13 @@ export type Database = {
           id?: string
           score_json?: Json
           series_name?: string
+          source?: string
           starts_at?: string
           status?: Database["public"]["Enums"]["match_status"]
           team_a?: string
           team_b?: string
           updated_at?: string
+          venue?: string | null
         }
         Relationships: []
       }
@@ -197,18 +209,24 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           id: string
+          is_disabled: boolean
+          role: string
           username: string
         }
         Insert: {
           avatar_url?: string | null
           created_at?: string
           id: string
+          is_disabled?: boolean
+          role?: string
           username: string
         }
         Update: {
           avatar_url?: string | null
           created_at?: string
           id?: string
+          is_disabled?: boolean
+          role?: string
           username?: string
         }
         Relationships: []
@@ -253,6 +271,99 @@ export type Database = {
       }
     }
     Functions: {
+      admin_adjust_balance: {
+        Args: { p_amount: number; p_note?: string; p_user_id: string }
+        Returns: Json
+      }
+      admin_create_market: {
+        Args: {
+          p_house_liquidity?: number
+          p_locks_at: string
+          p_match_id: string
+          p_option_a: string
+          p_option_b: string
+          p_question: string
+        }
+        Returns: string
+      }
+      admin_dashboard: { Args: never; Returns: Json }
+      admin_get_settings: { Args: never; Returns: Json }
+      admin_list_players: {
+        Args: never
+        Returns: {
+          balance: number
+          created_at: string
+          in_play: number
+          is_disabled: boolean
+          last_daily_claim_at: string
+          losses: number
+          pending_predictions: number
+          role: string
+          total_predictions: number
+          user_id: string
+          username: string
+          wins: number
+        }[]
+      }
+      admin_provision_account: {
+        Args: {
+          p_created_by?: string
+          p_role: string
+          p_starting_balance: number
+          p_user_id: string
+          p_username: string
+        }
+        Returns: Json
+      }
+      admin_recent_predictions: {
+        Args: { p_limit?: number }
+        Returns: {
+          created_at: string
+          id: string
+          match_label: string
+          option_label: string
+          payout: number
+          question: string
+          stake: number
+          status: Database["public"]["Enums"]["prediction_status"]
+          username: string
+        }[]
+      }
+      admin_recent_transactions: {
+        Args: { p_limit?: number }
+        Returns: {
+          amount: number
+          balance_after: number
+          created_at: string
+          id: string
+          note: string
+          type: Database["public"]["Enums"]["coin_transaction_type"]
+          username: string
+        }[]
+      }
+      admin_set_account_flags: {
+        Args: { p_is_disabled: boolean; p_role: string; p_user_id: string }
+        Returns: undefined
+      }
+      admin_set_cricket_api_key: { Args: { p_key: string }; Returns: undefined }
+      admin_set_market_status: {
+        Args: { p_market_id: string; p_status: string }
+        Returns: undefined
+      }
+      admin_settle_market: {
+        Args: { p_market_id: string; p_winning_option: string }
+        Returns: Json
+      }
+      admin_trigger_sync: { Args: never; Returns: undefined }
+      admin_update_settings: {
+        Args: {
+          p_real_data_enabled: boolean
+          p_sim_enabled: boolean
+          p_sync_interval_minutes: number
+        }
+        Returns: Json
+      }
+      admin_void_match: { Args: { p_match_id: string }; Returns: number }
       claim_daily_coins: { Args: never; Returns: Json }
       place_prediction: {
         Args: { p_market_id: string; p_option: string; p_stake: number }
@@ -270,12 +381,15 @@ export type Database = {
         | "bet_stake"
         | "bet_win"
         | "bet_refund"
+        | "admin_adjustment"
       market_status: "open" | "locked" | "settled" | "void"
       market_type:
         | "match_winner"
         | "over_runs"
         | "over_wicket"
         | "over_boundary"
+        | "innings_total"
+        | "custom"
       match_status: "upcoming" | "live" | "completed"
       prediction_status: "pending" | "won" | "lost" | "refunded"
     }
@@ -411,6 +525,7 @@ export const Constants = {
         "bet_stake",
         "bet_win",
         "bet_refund",
+        "admin_adjustment",
       ],
       market_status: ["open", "locked", "settled", "void"],
       market_type: [
@@ -418,6 +533,8 @@ export const Constants = {
         "over_runs",
         "over_wicket",
         "over_boundary",
+        "innings_total",
+        "custom",
       ],
       match_status: ["upcoming", "live", "completed"],
       prediction_status: ["pending", "won", "lost", "refunded"],

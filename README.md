@@ -13,6 +13,24 @@ Stack: Next.js 16 (App Router, Cache Components), TypeScript strict, Tailwind CS
 
 UI components never touch a backend directly; they use `useLiveMatches`, `useWallet`, `usePredictions`, `useLeaderboard` and friends in `src/hooks`.
 
+## Accounts and admin panel
+
+Public sign-up is disabled. Admins create every account at `/admin` → **Accounts** with a username, password, role and a custom starting Game Coins balance. Players sign in with that username and password (internally mapped to `<username>@players.pitchcall.app`).
+
+The admin panel (`/admin`, admins only) covers:
+
+- **Overview:** players, coins in wallets and in play, 24h volume, live real/practice matches.
+- **Accounts:** create, add/remove Game Coins (logged as `admin_adjustment` with a note), reset password, promote/demote admin, disable/enable, delete.
+- **Markets:** settle, void, lock/reopen any market, void a whole match, create custom markets on any match.
+- **Activity:** live feed of predictions and the full Game Coins ledger.
+- **Settings:** real-data and practice-match switches, refresh interval, CricketData.org API key (stored in Supabase Vault), manual sync.
+
+Admin reads use admin-only RPCs and RLS; account changes use server actions that re-verify the caller with `getUser()` and use the service-role key on the server only.
+
+## Real cricket data
+
+Real fixtures come from [CricketData.org](https://cricketdata.org) (`/v1/currentMatches`). A pg_cron job checks every 30 s and calls the API only when the configured interval has passed (default 15 min ≈ 96 calls/day, inside the free 100/day plan). The database creates a match-winner market for each new real match, adds a first-innings total market for limited-overs games, and settles both from the official score and result text. Over-by-over markets stay on practice matches because the free feed doesn't include ball-by-ball data.
+
 ## Run locally
 
 ```bash
@@ -25,6 +43,8 @@ npm run dev
 
 - `supabase/migrations/001_init.sql`: schema, RLS, grants, `place_prediction`, `claim_daily_coins`, `settle_market` (service_role only), `public_leaderboard` view, Realtime publication.
 - `supabase/migrations/002_live_simulator.sql`: server-side match engine (private schema) and pg_cron schedules.
+- `supabase/migrations/003_admin_and_real_data.sql`: roles, admin RLS and RPCs, CricketData.org sync via pg_net + Vault.
+- `supabase/migrations/004_admin_provisioning.sql`: service-role-only account provisioning with custom starting balance.
 - `supabase/seed.sql`: initial slate (AUS vs ENG T20, NZ vs SA ODI, WI vs SL settled, IND vs PAK upcoming).
 
 Security model: clients can only `SELECT` their own wallet, predictions and ledger rows, and have no `INSERT`/`UPDATE`/`DELETE` on wallets, predictions, coin_transactions or markets. Every balance change runs inside a `SECURITY DEFINER` function that locks the wallet row and writes the append-only ledger.

@@ -10,6 +10,7 @@ import { PredictionSlip } from "./PredictionSlip";
 import { Tabs } from "./ui/tabs";
 
 type Filter = "live" | "upcoming" | "settled";
+type SourceFilter = "all" | "real" | "practice";
 
 const STATUS_FOR: Record<Filter, MatchStatus> = {
   live: "live",
@@ -24,9 +25,20 @@ const EMPTY_COPY: Record<Filter, string> = {
 };
 
 export function LiveCenter() {
-  const { matches, marketsByMatch, loading, error } = useLiveMatches();
+  const { matches: allMatches, marketsByMatch, loading, error } = useLiveMatches();
   const [filter, setFilter] = useState<Filter>("live");
+  const [source, setSource] = useState<SourceFilter>("all");
   const now = useNow(1000);
+
+  const hasReal = allMatches.some((m) => m.source !== "simulated");
+  const hasPractice = allMatches.some((m) => m.source === "simulated");
+  const matches = useMemo(
+    () =>
+      allMatches.filter(
+        (m) => source === "all" || (source === "real" ? m.source !== "simulated" : m.source === "simulated"),
+      ),
+    [allMatches, source],
+  );
 
   const counts = useMemo(
     () => ({
@@ -39,9 +51,12 @@ export function LiveCenter() {
 
   const visible = useMemo(() => {
     const list = matches.filter((m) => m.status === STATUS_FOR[filter]);
+    // Real matches first, then by time.
+    const realFirst = (a: (typeof list)[number], b: (typeof list)[number]) =>
+      Number(a.source === "simulated") - Number(b.source === "simulated");
     return filter === "settled"
-      ? list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      : list.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+      ? list.sort((a, b) => realFirst(a, b) || b.updatedAt.localeCompare(a.updatedAt))
+      : list.sort((a, b) => realFirst(a, b) || a.startsAt.localeCompare(b.startsAt));
   }, [matches, filter]);
 
   return (
@@ -54,8 +69,31 @@ export function LiveCenter() {
               Live Cricket Center
             </h1>
             <p className="mt-1 text-sm text-slate-400">
-              Call every over with free Game Coins. Pools update ball by ball.
+              Real fixtures from live feeds plus practice matches you can call over by over.
             </p>
+            {hasReal && hasPractice ? (
+              <div className="mt-3 flex gap-1" role="group" aria-label="Match source">
+                {(
+                  [
+                    ["all", "All"],
+                    ["real", "Real matches"],
+                    ["practice", "Practice"],
+                  ] as const
+                ).map(([value, text]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={source === value}
+                    onClick={() => setSource(value)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                      source === value ? "bg-slate-800 text-white" : "text-slate-500 hover:text-slate-300"
+                    }`}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
           <Tabs
             label="Match filter"

@@ -38,7 +38,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main className="flex-1">{children}</main>
           <footer className="border-t border-slate-800/80 px-4 py-6 pb-20 text-center text-xs leading-relaxed text-slate-500 lg:pb-6">
             PitchCall is a free-to-play social prediction game. Game Coins are virtual, have no cash value and cannot be
-            purchased, deposited, withdrawn or redeemed. Match data shown is simulated for gameplay.
+            purchased, deposited, withdrawn or redeemed. Real match data comes from CricketData.org; practice matches are
+            simulated.
           </footer>
           <AdminSettlementBar />
         </Providers>

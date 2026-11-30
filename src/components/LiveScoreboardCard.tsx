@@ -41,20 +41,22 @@ function BallStrip({ balls }: { balls: BallOutcome[] }) {
 
 function TeamRow({
   name,
+  short,
   innings,
   batting,
   winner,
 }: {
   name: string;
+  short?: string | null;
   innings: InningsScore | undefined;
   batting: boolean;
   winner: boolean;
 }) {
-  const meta = teamMeta(name);
+  const meta = teamMeta(name, short);
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2.5">
-        <span className={cn("flex h-7 w-11 shrink-0 items-center justify-center rounded-md text-xs font-black ring-1 ring-inset", meta.badge)}>
+        <span className={cn("flex h-7 min-w-11 shrink-0 items-center justify-center rounded-md px-1 text-xs font-black ring-1 ring-inset", meta.badge)}>
           {meta.short}
         </span>
         <span className={cn("truncate text-sm font-semibold", batting || winner ? "text-white" : "text-slate-400")}>
@@ -80,6 +82,11 @@ function TeamRow({
 function selectMarkets(match: Match, markets: PredictionMarket[]) {
   const winner = markets.find((m) => m.type === "match_winner") ?? null;
   const overs = markets.filter((m) => m.overNumber !== null);
+  // Innings-total and admin-created markets, newest first; settled ones stay visible as results.
+  const extra = markets
+    .filter((m) => m.overNumber === null && m.type !== "match_winner")
+    .sort((a, b) => (a.status === "open" ? -1 : 0) - (b.status === "open" ? -1 : 0) || b.createdAt.localeCompare(a.createdAt));
+  const extraGroup = extra.length > 0 ? [{ title: "More markets", markets: extra }] : [];
   const score = match.score;
   let innings: 1 | 2 = 1;
   let current = 1;
@@ -91,13 +98,18 @@ function selectMarkets(match: Match, markets: PredictionMarket[]) {
     overs
       .filter((m) => m.innings === innings && m.overNumber === n)
       .sort((a, b) => a.type.localeCompare(b.type));
-  if (match.status === "completed") return { winner, groups: [] };
+  if (match.status === "completed") return { winner, groups: extraGroup };
+  if (match.source !== "simulated") return { winner, groups: extraGroup };
   if (match.status === "upcoming") {
-    return { winner, groups: [{ title: "Over 1 · first innings", markets: byOver(1) }, { title: "Over 2", markets: byOver(2) }] };
+    return {
+      winner,
+      groups: [...extraGroup, { title: "Over 1 · first innings", markets: byOver(1) }, { title: "Over 2", markets: byOver(2) }],
+    };
   }
   return {
     winner,
     groups: [
+      ...extraGroup,
       { title: `Over ${current} · in play`, markets: byOver(current) },
       { title: `Over ${current + 1} · next up`, markets: byOver(current + 1) },
     ],
@@ -117,9 +129,12 @@ export function LiveScoreboardCard({
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const score = match.score;
-  const inningsFor = (side: TeamSide) => score?.innings.find((i) => i.team === side);
+  // Latest innings per side (Tests have two each).
+  const inningsFor = (side: TeamSide) => score?.innings.filter((i) => i.team === side).at(-1);
   const current = score ? score.innings[score.innings.length - 1] : undefined;
   const live = match.status === "live";
+  const real = match.source !== "simulated";
+  const limitedOvers = (score?.maxOvers ?? 0) > 0;
   const startsIn = now === null ? null : new Date(match.startsAt).getTime() - now;
   const breakLeft = score?.breakUntil && now !== null ? new Date(score.breakUntil).getTime() - now : null;
   const { winner, groups } = selectMarkets(match, markets);
@@ -132,7 +147,16 @@ export function LiveScoreboardCard({
     <article className="overflow-hidden rounded-2xl border border-slate-800 bg-panel/90 shadow-xl shadow-black/20">
       <header className="flex items-center justify-between gap-2 border-b border-slate-800/80 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          <Badge tone="slate">{match.format}</Badge>
+          <Badge tone="slate">{match.format === "OTHER" ? "Match" : match.format}</Badge>
+          {real ? (
+            <Badge tone="sky" title="Live data from CricketData.org">
+              Real match
+            </Badge>
+          ) : (
+            <Badge tone="slate" className="text-slate-400" title="Simulated practice match">
+              Practice
+            </Badge>
+          )}
           <span className="truncate text-xs font-medium text-slate-400">{match.seriesName}</span>
         </div>
         {live ? (
@@ -152,19 +176,45 @@ export function LiveScoreboardCard({
       <div className="space-y-2.5 px-4 py-3.5">
         <TeamRow
           name={match.teamA}
+          short={score?.shortA}
           innings={inningsFor("A")}
-          batting={live && score?.battingTeam === "A"}
+          batting={live && score?.battingTeam === "A" && Boolean(current)}
           winner={score?.winner === "A"}
         />
         <TeamRow
           name={match.teamB}
+          short={score?.shortB}
           innings={inningsFor("B")}
-          batting={live && score?.battingTeam === "B"}
+          batting={live && score?.battingTeam === "B" && Boolean(current)}
           winner={score?.winner === "B"}
         />
       </div>
 
-      {live && score && current ? (
+      {real && match.status !== "completed" && (score?.statusText || match.venue) ? (
+        <div className="space-y-1 border-t border-slate-800/80 bg-slate-950/40 px-4 py-3 text-xs">
+          {score?.statusText ? <p className="font-semibold text-amber-200">{score.statusText}</p> : null}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums text-slate-400">
+            {live && current && limitedOvers ? (
+              <span>
+                CRR <span className="font-mono font-semibold text-slate-200">{runRate(current.runs, current.balls).toFixed(2)}</span>
+                {need !== null && need > 0 && ballsLeft > 0 ? (
+                  <span className="ml-3 text-amber-300">
+                    Need <span className="font-mono font-bold">{need}</span> off{" "}
+                    <span className="font-mono font-bold">{ballsLeft}</span> · RRR{" "}
+                    <span className="font-mono font-bold">{runRate(need, ballsLeft).toFixed(2)}</span>
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+            {match.venue ? <span className="truncate text-slate-500">{match.venue}</span> : null}
+          </div>
+          <p className="text-[10px] text-slate-600">
+            Live data · updated {new Date(match.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          </p>
+        </div>
+      ) : null}
+
+      {!real && live && score && current ? (
         <div className="space-y-3 border-t border-slate-800/80 bg-slate-950/40 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs tabular-nums">
             <span className="text-slate-400">

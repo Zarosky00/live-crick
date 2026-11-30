@@ -4,11 +4,20 @@
  * or the local mock engine into them.
  */
 
-export type MatchFormat = "T20" | "ODI";
+export type MatchFormat = "T20" | "ODI" | "TEST" | "T10" | "OTHER";
+/** Where a match comes from: the practice simulator, the real-data feed, or an admin. */
+export type MatchSource = "simulated" | "cricapi" | "manual";
+export type UserRole = "player" | "admin";
 export type MatchStatus = "upcoming" | "live" | "completed";
 export type TeamSide = "A" | "B";
 export type MarketOptionKey = "A" | "B";
-export type MarketType = "match_winner" | "over_runs" | "over_wicket" | "over_boundary";
+export type MarketType =
+  | "match_winner"
+  | "over_runs"
+  | "over_wicket"
+  | "over_boundary"
+  | "innings_total"
+  | "custom";
 export type MarketStatus = "open" | "locked" | "settled" | "void";
 export type PredictionStatus = "pending" | "won" | "lost" | "refunded";
 export type CoinTransactionType =
@@ -16,7 +25,8 @@ export type CoinTransactionType =
   | "daily_claim"
   | "bet_stake"
   | "bet_win"
-  | "bet_refund";
+  | "bet_refund"
+  | "admin_adjustment";
 
 /** One delivery as shown in the "last 6 balls" strip. `Wd` is a wide. */
 export type BallOutcome = "0" | "1" | "2" | "3" | "4" | "6" | "W" | "Wd";
@@ -64,6 +74,10 @@ export interface LiveScore {
   breakUntil: string | null;
   result: string | null;
   winner: TeamSide | "TIE" | null;
+  /** Official status line from the real-data feed, e.g. "India need 45 runs in 30 balls". */
+  statusText: string | null;
+  shortA: string | null;
+  shortB: string | null;
 }
 
 export interface Match {
@@ -74,6 +88,8 @@ export interface Match {
   teamB: string;
   format: MatchFormat;
   status: MatchStatus;
+  source: MatchSource;
+  venue: string | null;
   score: LiveScore | null;
   startsAt: string;
   updatedAt: string;
@@ -171,6 +187,78 @@ export interface AppUser {
   username: string;
   email: string | null;
   isAnonymous: boolean;
+  role: UserRole;
+  isDisabled: boolean;
+}
+
+// -----------------------------------------------------------------------------
+// Admin panel
+// -----------------------------------------------------------------------------
+
+export interface AdminDashboard {
+  players: number;
+  admins: number;
+  disabled: number;
+  coinsInWallets: number;
+  coinsInPlay: number;
+  pendingPredictions: number;
+  predictions24h: number;
+  staked24h: number;
+  paidOut24h: number;
+  openMarkets: number;
+  lockedMarkets: number;
+  liveReal: number;
+  livePractice: number;
+  upcoming: number;
+}
+
+export interface AdminPlayer {
+  userId: string;
+  username: string;
+  role: UserRole;
+  isDisabled: boolean;
+  balance: number;
+  lastDailyClaimAt: string | null;
+  totalPredictions: number;
+  pendingPredictions: number;
+  wins: number;
+  losses: number;
+  inPlay: number;
+  createdAt: string;
+}
+
+export interface AdminPredictionRow {
+  id: string;
+  createdAt: string;
+  username: string;
+  matchLabel: string;
+  question: string;
+  optionLabel: string;
+  stake: number;
+  payout: number;
+  status: PredictionStatus;
+}
+
+export interface AdminTransactionRow {
+  id: string;
+  createdAt: string;
+  username: string;
+  type: CoinTransactionType;
+  amount: number;
+  balanceAfter: number;
+  note: string | null;
+}
+
+export interface AdminSettings {
+  simEnabled: boolean;
+  realDataEnabled: boolean;
+  syncIntervalMinutes: number;
+  lastSyncAt: string | null;
+  lastSyncStatus: string | null;
+  lastSyncMessage: string | null;
+  apiHitsToday: number | null;
+  apiHitsLimit: number | null;
+  hasApiKey: boolean;
 }
 
 export interface SettlementResult {

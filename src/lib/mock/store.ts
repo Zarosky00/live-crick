@@ -40,6 +40,8 @@ export const MOCK_USER: AppUser = {
   username: "you",
   email: null,
   isAnonymous: false,
+  role: "player",
+  isDisabled: false,
 };
 
 export interface MockSnapshot {
@@ -428,6 +430,8 @@ class MockGameStore {
         teamB: m.teamB,
         format: m.format,
         status: m.status,
+        source: "simulated" as const,
+        venue: null,
         score: toLiveScore(m),
         startsAt: iso(m.startsAt),
         updatedAt: iso(m.updatedAt),

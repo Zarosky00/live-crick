@@ -489,5 +489,8 @@ export function toLiveScore(match: MockMatchRow): LiveScore | null {
     breakUntil: st.breakUntil !== null ? new Date(st.breakUntil).toISOString() : null,
     result: st.result,
     winner: st.winner,
+    statusText: null,
+    shortA: null,
+    shortB: null,
   };
 }
