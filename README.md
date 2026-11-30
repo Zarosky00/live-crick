@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PitchCall · Live Cricket Predictions
 
-## Getting Started
+A free-to-play social prediction web app. Players use virtual **Game Coins (GC)** to call live cricket outcomes: match winner plus over-by-over markets (runs, wicket, boundary). Game Coins have no cash value and can never be bought, deposited, withdrawn or redeemed.
 
-First, run the development server:
+Stack: Next.js 16 (App Router, Cache Components), TypeScript strict, Tailwind CSS v4, lucide-react, Supabase (`@supabase/ssr`, Postgres RPCs, Realtime, pg_cron).
+
+## Data modes
+
+| `NEXT_PUBLIC_USE_MOCK_DATA` | Behaviour |
+| --- | --- |
+| `true` (default) | Fully local. A client-side engine (`src/lib/mock`) plays a ball every 3 s, opens/locks/settles markets and keeps the demo wallet in `localStorage`. A **Simulate Match & Settle Market** dev panel lets you resolve any market by hand. |
+| `false` | Hooks read Supabase tables, call RPCs and subscribe to Realtime. A pg_cron job in the database plays a ball every 10 s, so the hosted site stays live on its own. |
+
+UI components never touch a backend directly; they use `useLiveMatches`, `useWallet`, `usePredictions`, `useLeaderboard` and friends in `src/hooks`.
+
+## Run locally
 
 ```bash
+cp .env.example .env.local   # fill in Supabase values if using live mode
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Database
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `supabase/migrations/001_init.sql`: schema, RLS, grants, `place_prediction`, `claim_daily_coins`, `settle_market` (service_role only), `public_leaderboard` view, Realtime publication.
+- `supabase/migrations/002_live_simulator.sql`: server-side match engine (private schema) and pg_cron schedules.
+- `supabase/seed.sql`: initial slate (AUS vs ENG T20, NZ vs SA ODI, WI vs SL settled, IND vs PAK upcoming).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Security model: clients can only `SELECT` their own wallet, predictions and ledger rows, and have no `INSERT`/`UPDATE`/`DELETE` on wallets, predictions, coin_transactions or markets. Every balance change runs inside a `SECURITY DEFINER` function that locks the wallet row and writes the append-only ledger.
 
-## Learn More
+Payouts are parimutuel: `floor(stake / winning_pool × total_pool × 0.95)`. Pools with an empty side, ties and abandoned overs are refunded.
 
-To learn more about Next.js, take a look at the following resources:
+## Geo gating
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set `ENABLE_GEO_BLOCK=true` and `GEO_BLOCKED_COUNTRIES=XX,YY` (ISO codes). `src/proxy.ts` rewrites matching visitors (by `x-vercel-ip-country`) to `/geo-blocked`.
