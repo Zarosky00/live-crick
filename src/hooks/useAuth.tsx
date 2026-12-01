@@ -11,7 +11,10 @@ import type { AppUser, UserRole } from "@/types/cricket";
 export interface AuthContextValue {
   user: AppUser | null;
   loading: boolean;
+  /** True for both admins and super admins. */
   isAdmin: boolean;
+  /** True only for super admins (can manage admin accounts and assign roles). */
+  isSuperAdmin: boolean;
   /** Accounts are issued by an admin; players sign in with username + password. */
   signIn: (username: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -33,6 +36,7 @@ function useMockAuthSource(): AuthContextValue {
       user: MOCK_USER,
       loading: false,
       isAdmin: false,
+      isSuperAdmin: false,
       signIn: async () => {},
       signOut: async () => {},
       refreshProfile: async () => {},
@@ -79,7 +83,7 @@ function useSupabaseAuthSource(): AuthContextValue {
       setProfile({
         userId: id,
         username: data.username,
-        role: data.role === "admin" ? "admin" : "player",
+        role: data.role === "admin" || data.role === "super_admin" ? data.role : "player",
         isDisabled: data.is_disabled,
       });
     }
@@ -130,7 +134,15 @@ function useSupabaseAuthSource(): AuthContextValue {
   }, [authUser, profile]);
 
   return useMemo(
-    () => ({ user, loading, isAdmin: user?.role === "admin", signIn, signOut, refreshProfile }),
+    () => ({
+      user,
+      loading,
+      isAdmin: user?.role === "admin" || user?.role === "super_admin",
+      isSuperAdmin: user?.role === "super_admin",
+      signIn,
+      signOut,
+      refreshProfile,
+    }),
     [user, loading, signIn, signOut, refreshProfile],
   );
 }

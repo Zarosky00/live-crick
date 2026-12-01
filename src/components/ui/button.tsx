@@ -1,23 +1,27 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-type Variant = "primary" | "amber" | "secondary" | "ghost" | "outline" | "danger";
+/** `amber` is kept as an alias of `accent`. */
+type Variant = "primary" | "accent" | "amber" | "secondary" | "ghost" | "outline" | "danger";
 type Size = "sm" | "md" | "lg" | "icon";
 
+const ACCENT = "bg-accent text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.45)] hover:brightness-105";
+
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-emerald-500 text-slate-950 hover:bg-emerald-400 shadow-lg shadow-emerald-500/20",
-  amber: "bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-lg shadow-amber-400/20",
-  secondary: "bg-slate-800 text-slate-100 hover:bg-slate-700",
-  ghost: "text-slate-300 hover:bg-slate-800/70 hover:text-white",
-  outline: "border border-slate-700 text-slate-200 hover:border-slate-500 hover:bg-slate-800/50",
-  danger: "bg-rose-500/90 text-white hover:bg-rose-500",
+  primary: "bg-zinc-50 text-zinc-950 shadow-[inset_0_-1px_0_rgb(0_0_0/0.12)] hover:bg-white",
+  accent: ACCENT,
+  amber: ACCENT,
+  secondary: "bg-white/[0.06] text-zinc-100 ring-1 ring-inset ring-white/10 hover:bg-white/10",
+  ghost: "text-zinc-400 hover:bg-white/5 hover:text-white",
+  outline: "text-zinc-200 ring-1 ring-inset ring-white/15 hover:bg-white/5",
+  danger: "bg-negative text-white hover:brightness-110",
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "h-8 px-3 text-xs",
-  md: "h-10 px-4 text-sm",
-  lg: "h-12 px-5 text-base",
-  icon: "size-9",
+  sm: "h-9 rounded-xl px-3.5 text-[13px]",
+  md: "h-11 rounded-xl px-4 text-sm",
+  lg: "h-12 rounded-2xl px-5 text-[15px]",
+  icon: "size-10 rounded-xl",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -34,7 +38,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:pointer-events-none disabled:opacity-50",
+        "pressable inline-flex items-center justify-center gap-2 font-semibold tracking-tight disabled:pointer-events-none disabled:opacity-40",
         VARIANTS[variant],
         SIZES[size],
         className,

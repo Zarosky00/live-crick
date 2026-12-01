@@ -1,5 +1,10 @@
 import { LiveCenter } from "@/components/LiveCenter";
+import { PageTransition } from "@/components/PageTransition";
 
 export default function HomePage() {
-  return <LiveCenter />;
+  return (
+    <PageTransition>
+      <LiveCenter />
+    </PageTransition>
+  );
 }

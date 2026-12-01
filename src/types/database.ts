@@ -231,21 +231,51 @@ export type Database = {
         }
         Relationships: []
       }
+      player_effects: {
+        Row: {
+          block_rewards: boolean
+          hold_winnings: boolean
+          lag_ms: number
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          block_rewards?: boolean
+          hold_winnings?: boolean
+          lag_ms?: number
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          block_rewards?: boolean
+          hold_winnings?: boolean
+          lag_ms?: number
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       wallets: {
         Row: {
           balance: number
+          held_balance: number
           last_daily_claim_at: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           balance?: number
+          held_balance?: number
           last_daily_claim_at?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           balance?: number
+          held_balance?: number
           last_daily_claim_at?: string | null
           updated_at?: string
           user_id?: string
@@ -286,15 +316,23 @@ export type Database = {
         }
         Returns: string
       }
+      admin_daily_rewards: {
+        Args: { p_action: string; p_amount?: number; p_user_id?: string }
+        Returns: Json
+      }
       admin_dashboard: { Args: never; Returns: Json }
       admin_get_settings: { Args: never; Returns: Json }
       admin_list_players: {
         Args: never
         Returns: {
           balance: number
+          block_rewards: boolean
           created_at: string
+          held_balance: number
+          hold_winnings: boolean
           in_play: number
           is_disabled: boolean
+          lag_ms: number
           last_daily_claim_at: string
           losses: number
           pending_predictions: number
@@ -304,6 +342,16 @@ export type Database = {
           username: string
           wins: number
         }[]
+      }
+      admin_release_winnings: { Args: { p_user_id: string }; Returns: Json }
+      admin_set_player_effects: {
+        Args: {
+          p_block_rewards: boolean
+          p_hold_winnings: boolean
+          p_lag_ms: number
+          p_user_id: string
+        }
+        Returns: undefined
       }
       admin_provision_account: {
         Args: {
@@ -326,6 +374,7 @@ export type Database = {
           question: string
           stake: number
           status: Database["public"]["Enums"]["prediction_status"]
+          user_id: string
           username: string
         }[]
       }

@@ -6,9 +6,15 @@ export function cn(...inputs: ClassValue[]): string {
 }
 
 const gcFormatter = new Intl.NumberFormat("en-US");
+const compactFormatter = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 export function formatGC(value: number): string {
   return gcFormatter.format(Math.round(value));
+}
+
+/** 4,587 → "4.6K". For secondary figures like pool totals. */
+export function formatCompact(value: number): string {
+  return compactFormatter.format(Math.round(value));
 }
 
 export function formatOvers(balls: number): string {

@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useWallet } from "@/hooks/useWallet";
 import { cn, formatGC } from "@/lib/utils";
 import { CoinIcon } from "./ui/coin";
+import { Ticker } from "./ui/live";
 
-/** Live Game Coins balance pill. Flashes green/red when the balance changes. */
+/** Live Game Coins balance pill. The figure rolls and the ring glints when it changes. */
 export function WalletBadge({ className }: { className?: string }) {
   const { wallet, loading } = useWallet();
   const balance = wallet?.balance ?? null;
@@ -28,20 +29,21 @@ export function WalletBadge({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "flex h-9 items-center gap-2 rounded-full border bg-slate-900/80 pl-1.5 pr-3 transition-colors",
-        flash === "up" && "border-emerald-400/70 bg-emerald-500/10",
-        flash === "down" && "border-rose-400/60 bg-rose-500/10",
-        !flash && "border-slate-700/80",
+        "flex h-9 items-center gap-2 rounded-full bg-white/[0.04] pl-1.5 pr-3 ring-1 ring-inset transition-shadow duration-500",
+        flash === "up" ? "ring-accent/60 shadow-[0_0_16px_-4px_rgb(208_240_76/0.5)]" : flash === "down" ? "ring-white/25" : "ring-white/[0.08]",
         className,
       )}
       aria-live="polite"
       aria-label={balance === null ? "Game Coins balance loading" : `${formatGC(balance)} Game Coins`}
     >
-      <CoinIcon className="size-6 text-[9px]" />
-      <span className="font-mono text-sm font-bold tabular-nums text-amber-200">
-        {loading || balance === null ? "····" : formatGC(balance)}
-      </span>
-      <span className="hidden text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:inline">GC</span>
+      <CoinIcon className="size-6 text-[8px]" />
+      {loading || balance === null ? (
+        <span className="h-3.5 w-12 animate-shimmer rounded" aria-hidden />
+      ) : (
+        <span className="overflow-hidden font-mono text-[13px] font-semibold tabular-nums text-white">
+          <Ticker value={formatGC(balance)} />
+        </span>
+      )}
     </div>
   );
 }

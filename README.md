@@ -8,8 +8,11 @@ Stack: Next.js 16 (App Router, Cache Components), TypeScript strict, Tailwind CS
 
 | `NEXT_PUBLIC_USE_MOCK_DATA` | Behaviour |
 | --- | --- |
-| `true` (default) | Fully local. A client-side engine (`src/lib/mock`) plays a ball every 3 s, opens/locks/settles markets and keeps the demo wallet in `localStorage`. A **Simulate Match & Settle Market** dev panel lets you resolve any market by hand. |
+| `true` | Fully local. A client-side engine (`src/lib/mock`) plays a ball every 3 s, opens/locks/settles markets and keeps the demo wallet in `localStorage`. A **Dev tools** panel lets you resolve any market by hand. |
 | `false` | Hooks read Supabase tables, call RPCs and subscribe to Realtime. A pg_cron job in the database plays a ball every 10 s, so the hosted site stays live on its own. |
+| unset | Supabase when `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set, otherwise the local demo. |
+
+Practice (simulated) matches are only shown to players while no real match is live or upcoming. As soon as real fixtures sync, the Live Center shows real matches only; admins still see and manage both under **Admin → Markets**, and can switch practice matches off entirely in **Admin → Settings**.
 
 UI components never touch a backend directly; they use `useLiveMatches`, `useWallet`, `usePredictions`, `useLeaderboard` and friends in `src/hooks`.
 

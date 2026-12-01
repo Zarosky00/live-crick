@@ -1,16 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Activity, AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, CalendarClock, FlaskConical, Radio, Trophy } from "lucide-react";
 import { useLiveMatches } from "@/hooks/useLiveMatches";
 import { useNow } from "@/hooks/useNow";
-import type { MatchStatus } from "@/types/cricket";
+import { USE_MOCK_DATA } from "@/lib/config";
+import type { Match, MatchStatus } from "@/types/cricket";
 import { LiveScoreboardCard } from "./LiveScoreboardCard";
-import { PredictionSlip } from "./PredictionSlip";
+import { PredictionSlipPanel } from "./PredictionSlip";
+import { Button } from "./ui/button";
+import { Skeleton } from "./ui/skeleton";
 import { Tabs } from "./ui/tabs";
 
 type Filter = "live" | "upcoming" | "settled";
-type SourceFilter = "all" | "real" | "practice";
 
 const STATUS_FOR: Record<Filter, MatchStatus> = {
   live: "live",
@@ -18,27 +20,48 @@ const STATUS_FOR: Record<Filter, MatchStatus> = {
   settled: "completed",
 };
 
-const EMPTY_COPY: Record<Filter, string> = {
-  live: "No matches in play right now. Check Upcoming for the next first ball.",
-  upcoming: "No upcoming fixtures scheduled yet. New matches are added automatically.",
-  settled: "No settled matches yet.",
+const EMPTY: Record<Filter, { icon: typeof Radio; title: string }> = {
+  live: { icon: Radio, title: "Nothing live right now" },
+  upcoming: { icon: CalendarClock, title: "No fixtures yet" },
+  settled: { icon: Trophy, title: "No results yet" },
 };
+
+const isPractice = (m: Match) => m.source === "simulated";
+
+function CardSkeleton() {
+  return (
+    <div className="card space-y-4 p-4 sm:p-5" aria-hidden>
+      <div className="flex justify-between">
+        <Skeleton className="h-3 w-36" />
+        <Skeleton className="h-3 w-12" />
+      </div>
+      {[0, 1].map((i) => (
+        <div key={i} className="flex items-center gap-3">
+          <Skeleton className="h-8 w-10 rounded-lg" />
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-5 w-14" />
+        </div>
+      ))}
+      <div className="grid grid-cols-2 gap-2 pt-2">
+        <Skeleton className="h-14 rounded-2xl" />
+        <Skeleton className="h-14 rounded-2xl" />
+      </div>
+    </div>
+  );
+}
 
 export function LiveCenter() {
   const { matches: allMatches, marketsByMatch, loading, error } = useLiveMatches();
-  const [filter, setFilter] = useState<Filter>("live");
-  const [source, setSource] = useState<SourceFilter>("all");
+  const [chosen, setChosen] = useState<Filter | null>(null);
   const now = useNow(1000);
 
-  const hasReal = allMatches.some((m) => m.source !== "simulated");
-  const hasPractice = allMatches.some((m) => m.source === "simulated");
+  // Real fixtures replace practice matches. Practice only fills in while nothing real is live or scheduled.
+  const realActive = allMatches.some((m) => !isPractice(m) && m.status !== "completed");
   const matches = useMemo(
-    () =>
-      allMatches.filter(
-        (m) => source === "all" || (source === "real" ? m.source !== "simulated" : m.source === "simulated"),
-      ),
-    [allMatches, source],
+    () => (realActive ? allMatches.filter((m) => !isPractice(m)) : allMatches),
+    [allMatches, realActive],
   );
+  const practiceFallback = !realActive && matches.some((m) => isPractice(m) && m.status !== "completed");
 
   const counts = useMemo(
     () => ({
@@ -49,94 +72,84 @@ export function LiveCenter() {
     [matches],
   );
 
+  // Until the player picks a tab, land on the first one that has something in it.
+  const filter: Filter = chosen ?? (counts.live > 0 ? "live" : counts.upcoming > 0 ? "upcoming" : "live");
+
   const visible = useMemo(() => {
     const list = matches.filter((m) => m.status === STATUS_FOR[filter]);
-    // Real matches first, then by time.
-    const realFirst = (a: (typeof list)[number], b: (typeof list)[number]) =>
-      Number(a.source === "simulated") - Number(b.source === "simulated");
+    const realFirst = (a: Match, b: Match) => Number(isPractice(a)) - Number(isPractice(b));
     return filter === "settled"
       ? list.sort((a, b) => realFirst(a, b) || b.updatedAt.localeCompare(a.updatedAt))
       : list.sort((a, b) => realFirst(a, b) || a.startsAt.localeCompare(b.startsAt));
   }, [matches, filter]);
 
+  const empty = EMPTY[filter];
+  const EmptyIcon = empty.icon;
+
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 pb-24 lg:grid-cols-[minmax(0,1fr)_360px] lg:pb-8">
+    <div className="mx-auto max-w-7xl px-4 pb-10 sm:pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-6">
       <section aria-labelledby="live-center-heading" className="min-w-0">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 id="live-center-heading" className="flex items-center gap-2 text-2xl font-black tracking-tight text-white">
-              <Activity className="size-6 text-emerald-400" aria-hidden />
-              Live Cricket Center
-            </h1>
-            <p className="mt-1 text-sm text-slate-400">
-              Real fixtures from live feeds plus practice matches you can call over by over.
-            </p>
-            {hasReal && hasPractice ? (
-              <div className="mt-3 flex gap-1" role="group" aria-label="Match source">
-                {(
-                  [
-                    ["all", "All"],
-                    ["real", "Real matches"],
-                    ["practice", "Practice"],
-                  ] as const
-                ).map(([value, text]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={source === value}
-                    onClick={() => setSource(value)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                      source === value ? "bg-slate-800 text-white" : "text-slate-500 hover:text-slate-300"
-                    }`}
-                  >
-                    {text}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
+        <h1 id="live-center-heading" className="sr-only">
+          Live cricket
+        </h1>
+
+        <div className="glass sticky top-(--sticky-top) z-30 -mx-4 border-b border-line px-4 py-2 sm:mx-0 sm:rounded-2xl sm:border sm:p-1">
           <Tabs
+            fullWidth
             label="Match filter"
             value={filter}
-            onChange={setFilter}
+            onChange={setChosen}
+            className="bg-transparent p-0 sm:bg-transparent"
             items={[
-              { value: "live", label: "Live Now", count: counts.live },
+              { value: "live", label: "Live", count: counts.live },
               { value: "upcoming", label: "Upcoming", count: counts.upcoming },
-              { value: "settled", label: "Settled", count: counts.settled },
+              { value: "settled", label: "Results", count: counts.settled },
             ]}
           />
         </div>
 
+        {practiceFallback ? (
+          <p className="mt-3 flex items-center gap-1.5 px-1 text-[11px] text-zinc-500">
+            <FlaskConical className="size-3.5 shrink-0" aria-hidden />
+            {USE_MOCK_DATA ? "Demo · simulated in your browser" : "Practice matches until real fixtures sync"}
+          </p>
+        ) : null}
+
         {error ? (
-          <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-            <AlertTriangle className="size-4 shrink-0" /> {error}
+          <div className="mt-3 flex items-center gap-2.5 rounded-2xl bg-negative/10 px-4 py-3 text-sm text-negative ring-1 ring-inset ring-negative/20">
+            <AlertTriangle className="size-4 shrink-0" aria-hidden /> {error}
           </div>
         ) : null}
 
-        {loading ? (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-panel/60 py-20 text-sm text-slate-400">
-            <Loader2 className="size-4 animate-spin" /> Loading live matches…
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-800 py-16 text-center text-sm text-slate-500">
-            {EMPTY_COPY[filter]}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {visible.map((match, index) => (
-              <LiveScoreboardCard
-                key={match.id}
-                match={match}
-                markets={marketsByMatch.get(match.id) ?? []}
-                now={now}
-                defaultExpanded={index === 0 && filter !== "settled"}
-              />
-            ))}
-          </div>
-        )}
+        <div className="mt-3 space-y-3 sm:space-y-4">
+          {loading ? (
+            <>
+              <CardSkeleton />
+              <CardSkeleton />
+            </>
+          ) : visible.length === 0 ? (
+            <div className="card flex flex-col items-center px-6 py-14 text-center animate-in">
+              <EmptyIcon className="size-5 text-zinc-600" aria-hidden />
+              <p className="mt-3 text-sm font-medium text-zinc-300">{empty.title}</p>
+              {filter === "live" && counts.upcoming > 0 ? (
+                <Button variant="secondary" size="sm" className="mt-5 rounded-full" onClick={() => setChosen("upcoming")}>
+                  See upcoming
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            visible.map((match, index) => (
+              <div key={match.id} className="animate-in" style={{ animationDelay: `${Math.min(index, 6) * 50}ms` }}>
+                <LiveScoreboardCard match={match} markets={marketsByMatch.get(match.id) ?? []} now={now} />
+              </div>
+            ))
+          )}
+        </div>
       </section>
 
-      <PredictionSlip />
+      <div className="hidden lg:block">
+        <PredictionSlipPanel />
+      </div>
     </div>
   );
 }

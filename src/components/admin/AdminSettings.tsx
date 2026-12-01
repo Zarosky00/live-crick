@@ -16,13 +16,13 @@ function Toggle({ checked, onChange, label, description }: { checked: boolean; o
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex w-full items-start justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-left hover:border-slate-700"
+      className="flex w-full items-start justify-between gap-4 well p-3 text-left hover:border-line-strong"
     >
       <span>
-        <span className="block text-sm font-semibold text-slate-100">{label}</span>
-        <span className="mt-0.5 block text-xs text-slate-500">{description}</span>
+        <span className="block text-sm font-semibold text-zinc-100">{label}</span>
+        <span className="mt-0.5 block text-xs text-zinc-500">{description}</span>
       </span>
-      <span className={cn("relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors", checked ? "bg-emerald-500" : "bg-slate-700")}>
+      <span className={cn("relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors", checked ? "bg-emerald-500" : "bg-white/15")}>
         <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", checked ? "left-5.5" : "left-0.5")} />
       </span>
     </button>
@@ -54,8 +54,8 @@ function SettingsForm({ settings, actions }: { settings: Settings; actions: Admi
   const callsPerDay = Math.ceil((24 * 60) / Math.max(1, Number(interval) || 15));
 
   return (
-    <section className="space-y-3 rounded-2xl border border-slate-800 bg-panel/80 p-4">
-      <h3 className="text-sm font-bold text-white">Match feeds</h3>
+    <section className="space-y-3 card p-4">
+      <h3 className="text-sm font-semibold text-white">Match feeds</h3>
       <Toggle
         checked={real}
         onChange={setReal}
@@ -121,24 +121,24 @@ export function AdminSettings({ data }: { data: AdminData }) {
     <div className="grid gap-4 lg:grid-cols-2">
       <SettingsForm key={`${settings.simEnabled}-${settings.realDataEnabled}-${settings.syncIntervalMinutes}`} settings={settings} actions={data.actions} />
 
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-panel/80 p-4">
-        <h3 className="text-sm font-bold text-white">CricketData.org connection</h3>
-        <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-sm">
+      <section className="space-y-4 card p-4">
+        <h3 className="text-sm font-semibold text-white">CricketData.org connection</h3>
+        <div className="well p-3 text-sm">
           <p className="flex items-center gap-2">
             {settings.hasApiKey ? <CheckCircle2 className="size-4 text-emerald-400" /> : <XCircle className="size-4 text-rose-400" />}
             {settings.hasApiKey ? "API key saved" : "No API key yet"}
           </p>
-          <p className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+          <p className="mt-2 flex items-center gap-2 text-xs text-zinc-400">
             Last sync:{" "}
-            <span className={cn("font-semibold", ok ? "text-emerald-300" : settings.lastSyncStatus === "error" ? "text-rose-300" : "text-slate-300")}>
+            <span className={cn("font-semibold", ok ? "text-emerald-300" : settings.lastSyncStatus === "error" ? "text-rose-300" : "text-zinc-300")}>
               {settings.lastSyncStatus ?? "never"}
             </span>
-            {settings.lastSyncAt ? <span className="text-slate-500">· {new Date(settings.lastSyncAt).toLocaleString()}</span> : null}
+            {settings.lastSyncAt ? <span className="text-zinc-500">· {new Date(settings.lastSyncAt).toLocaleString()}</span> : null}
           </p>
-          {settings.lastSyncMessage ? <p className="mt-1 text-xs text-slate-500">{settings.lastSyncMessage}</p> : null}
+          {settings.lastSyncMessage ? <p className="mt-1 text-xs text-zinc-500">{settings.lastSyncMessage}</p> : null}
           {settings.apiHitsLimit ? (
-            <p className="mt-1 text-xs text-slate-500">
-              API usage today: <span className="font-mono text-slate-300">{settings.apiHitsToday ?? 0}</span> / {settings.apiHitsLimit}
+            <p className="mt-1 text-xs text-zinc-500">
+              API usage today: <span className="font-mono text-zinc-300">{settings.apiHitsToday ?? 0}</span> / {settings.apiHitsLimit}
             </p>
           ) : null}
         </div>

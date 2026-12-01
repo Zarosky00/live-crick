@@ -21,9 +21,9 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const ICONS = { success: CheckCircle2, error: XCircle, info: Info } as const;
 const STYLES: Record<ToastVariant, string> = {
-  success: "border-emerald-500/40 text-emerald-300",
-  error: "border-rose-500/40 text-rose-300",
-  info: "border-sky-500/40 text-sky-300",
+  success: "text-accent",
+  error: "text-negative",
+  info: "text-zinc-400",
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -50,7 +50,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 top-16 z-[70] flex flex-col items-center gap-2 px-4 sm:items-end"
+        className="pointer-events-none fixed inset-x-0 top-[calc(var(--header-h)+0.5rem)] z-90 flex flex-col items-center gap-2 px-3 sm:items-end sm:px-6"
       >
         {toasts.map((t) => {
           const Icon = ICONS[t.variant];
@@ -59,19 +59,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={t.id}
               role="status"
               className={cn(
-                "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-slate-900/95 p-3.5 shadow-2xl shadow-black/40 backdrop-blur animate-in",
+                "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-line-strong bg-panel-2/95 p-3.5 shadow-[0_20px_50px_-16px_rgb(0_0_0/0.9)] backdrop-blur-xl animate-in",
                 STYLES[t.variant],
               )}
             >
               <Icon className="mt-0.5 size-5 shrink-0" aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-slate-100">{t.title}</p>
-                {t.description ? <p className="mt-0.5 text-xs text-slate-400">{t.description}</p> : null}
+                <p className="text-sm font-semibold text-zinc-100">{t.title}</p>
+                {t.description ? <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">{t.description}</p> : null}
               </div>
               <button
                 type="button"
                 onClick={() => dismiss(t.id)}
-                className="rounded p-0.5 text-slate-500 hover:text-slate-200"
+                className="pressable -m-1.5 flex size-8 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-white/5 hover:text-zinc-200"
                 aria-label="Dismiss notification"
               >
                 <X className="size-4" />

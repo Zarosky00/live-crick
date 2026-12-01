@@ -52,8 +52,8 @@ function CreateMarketForm({ matches, actions }: { matches: Match[]; actions: Adm
   if (matches.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-panel/80 p-4">
-      <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+    <section className="card p-4 sm:p-5">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
         <Plus className="size-4 text-emerald-300" /> Create a custom market
       </h3>
       <form onSubmit={submit} className="mt-3 grid gap-3 md:grid-cols-6 md:items-end">
@@ -86,7 +86,7 @@ function CreateMarketForm({ matches, actions }: { matches: Match[]; actions: Adm
           <Input value={liquidity} onChange={(e) => setLiquidity(e.target.value.replace(/[^0-9]/g, "").slice(0, 7))} inputMode="numeric" />
         </Field>
         <div className="md:col-span-2">
-          <Button type="submit" className="h-10 w-full" disabled={pending || question.trim().length < 5}>
+          <Button type="submit" className="h-11 w-full sm:h-10" disabled={pending || question.trim().length < 5}>
             {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
             Create market
           </Button>
@@ -117,14 +117,14 @@ function MarketRow({ market, actions }: { market: PredictionMarket; actions: Adm
     run(winning, () => actions.settleMarket(market.id, winning), winning === "VOID" ? "Market voided, stakes refunded" : "Market settled, winners paid");
 
   return (
-    <li className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+    <li className="well p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-200">
-            {market.innings && market.overNumber ? <span className="text-slate-500">Inns {market.innings} · </span> : null}
+          <p className="text-sm font-semibold text-zinc-200">
+            {market.innings && market.overNumber ? <span className="text-zinc-500">Inns {market.innings} · </span> : null}
             {market.question}
           </p>
-          <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
+          <p className="mt-0.5 text-[11px] tabular-nums text-zinc-500">
             {a.label} {formatGC(a.pool)} ({formatMultiplier(a.multiplier)}) · {b.label} {formatGC(b.pool)} ({formatMultiplier(b.multiplier)}) · pool{" "}
             {formatGC(market.totalPool)} GC
           </p>
@@ -187,15 +187,15 @@ export function AdminMarkets({ data }: { data: AdminData }) {
     <div className="space-y-4">
       <CreateMarketForm matches={active} actions={data.actions} />
 
-      <div className="flex gap-1.5">
+      <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {(["all", "cricapi", "simulated"] as const).map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => setSource(s)}
             className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-semibold",
-              source === s ? "bg-slate-800 text-white" : "text-slate-400 hover:text-slate-200",
+              "pressable h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold",
+              source === s ? "border-line-strong bg-white/10 text-white" : "border-line text-zinc-400 hover:text-zinc-200",
             )}
           >
             {s === "all" ? "All matches" : s === "cricapi" ? "Real matches" : "Practice"}
@@ -204,20 +204,20 @@ export function AdminMarkets({ data }: { data: AdminData }) {
       </div>
 
       {active.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-800 py-12 text-center text-sm text-slate-500">No active matches.</p>
+        <p className="rounded-2xl border border-dashed border-line-strong py-12 text-center text-sm text-zinc-500">No active matches.</p>
       ) : (
         active.map((match) => {
           const markets = (marketsByMatch.get(match.id) ?? []).filter((m) => m.status === "open" || m.status === "locked");
           return (
-            <section key={match.id} className="rounded-2xl border border-slate-800 bg-panel/80 p-4">
+            <section key={match.id} className="card p-4 sm:p-5">
               <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
                     {label(match)}
                     <Badge tone={match.source === "cricapi" ? "sky" : "slate"}>{match.source === "cricapi" ? "Real" : "Practice"}</Badge>
                     <Badge tone={match.status === "live" ? "rose" : "slate"}>{match.status}</Badge>
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-zinc-500">
                     {match.seriesName}
                     {match.score?.statusText ? ` · ${match.score.statusText}` : ""}
                   </p>
@@ -240,7 +240,7 @@ export function AdminMarkets({ data }: { data: AdminData }) {
                 ) : null}
               </header>
               {markets.length === 0 ? (
-                <p className="text-xs text-slate-500">No open or locked markets.</p>
+                <p className="text-xs text-zinc-500">No open or locked markets.</p>
               ) : (
                 <ul className="grid gap-2 lg:grid-cols-2">
                   {markets.map((m) => (

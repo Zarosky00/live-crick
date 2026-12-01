@@ -18,12 +18,15 @@ export function PredictionSlipProvider({ children }: { children: ReactNode }) {
   const [selection, setSelection] = useState<SlipSelection | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const select = useCallback((next: SlipSelection) => {
-    setSelection((current) =>
-      current && current.marketId === next.marketId && current.option === next.option ? null : next,
-    );
-    setDrawerOpen(true);
-  }, []);
+  // Tapping the selected option again removes it; any other pick opens the slip.
+  const select = useCallback(
+    (next: SlipSelection) => {
+      const same = selection?.marketId === next.marketId && selection.option === next.option;
+      setSelection(same ? null : next);
+      setDrawerOpen(!same);
+    },
+    [selection],
+  );
 
   const clear = useCallback(() => {
     setSelection(null);

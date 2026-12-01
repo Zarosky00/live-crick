@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AdminSettlementBar } from "@/components/AdminSettlementBar";
+import { MobileTabBar } from "@/components/MobileTabBar";
 import { Navbar } from "@/components/Navbar";
+import { PredictionSlipSheet } from "@/components/PredictionSlip";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
@@ -22,11 +24,14 @@ export const metadata: Metadata = {
   },
   description:
     "Free-to-play live cricket prediction game. Call match winners and over-by-over outcomes with virtual Game Coins.",
+  appleWebApp: { capable: true, title: "PitchCall", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#06080d",
+  themeColor: "#0a0a0b",
   colorScheme: "dark",
+  // Lets content run under the notch / home indicator; safe-area insets are padded in CSS.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -36,11 +41,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Providers>
           <Navbar />
           <main className="flex-1">{children}</main>
-          <footer className="border-t border-slate-800/80 px-4 py-6 pb-20 text-center text-xs leading-relaxed text-slate-500 lg:pb-6">
-            PitchCall is a free-to-play social prediction game. Game Coins are virtual, have no cash value and cannot be
-            purchased, deposited, withdrawn or redeemed. Real match data comes from CricketData.org; practice matches are
-            simulated.
+          <footer className="px-6 pb-[calc(var(--tabbar-h)+1.5rem)] pt-4 lg:pb-8">
+            <p className="mx-auto max-w-xl text-center text-[11px] leading-relaxed text-zinc-600">
+              Free to play. Game Coins have no cash value and can&apos;t be bought or redeemed.
+            </p>
           </footer>
+          <MobileTabBar />
+          <PredictionSlipSheet />
           <AdminSettlementBar />
         </Providers>
       </body>

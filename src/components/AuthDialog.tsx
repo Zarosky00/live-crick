@@ -1,21 +1,20 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { KeyRound, Loader2 } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Loader2, UserRound } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
-import { errorMessage } from "@/lib/utils";
+import { cn, errorMessage } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
-
-const inputClass =
-  "h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30";
+import { fieldClass } from "./ui/input";
 
 export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { signIn } = useAuth();
   const { toast } = useToast();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -40,49 +39,58 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title="Sign in to PitchCall"
-      description="Use the username and password your admin gave you."
-    >
+    <Dialog open={open} onClose={onClose} title="Sign in" description="Use the login your admin gave you.">
       <form onSubmit={onSubmit} className="space-y-3">
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-400">Username</span>
-          <input
-            name="username"
-            required
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            className={inputClass}
-            placeholder="your_username"
-          />
+          <span className="sr-only">Username</span>
+          <span className="relative block">
+            <UserRound className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-500" aria-hidden />
+            <input
+              name="username"
+              required
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
+              className={cn(fieldClass, "h-12 pl-10 sm:h-11")}
+              placeholder="Username"
+            />
+          </span>
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-400">Password</span>
-          <input
-            name="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            className={inputClass}
-            placeholder="••••••••"
-          />
+          <span className="sr-only">Password</span>
+          <span className="relative block">
+            <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-500" aria-hidden />
+            <input
+              name="password"
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              enterKeyHint="go"
+              className={cn(fieldClass, "h-12 pl-10 pr-12 sm:h-11")}
+              placeholder="Password"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="pressable absolute right-1 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-200"
+            >
+              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </span>
         </label>
         {error ? (
-          <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <p role="alert" className="rounded-xl bg-negative/10 px-3.5 py-2.5 text-sm text-negative ring-1 ring-inset ring-negative/20">
             {error}
           </p>
         ) : null}
-        <Button type="submit" size="lg" className="w-full" disabled={pending}>
-          {pending ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
-          Sign in
+        <Button type="submit" size="lg" className="mt-1 w-full" disabled={pending}>
+          {pending ? <Loader2 className="size-4 animate-spin" /> : null}
+          {pending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      <p className="mt-4 text-center text-xs text-slate-500">
-        New accounts are created by an admin. Ask yours for a login.
-      </p>
     </Dialog>
   );
 }

@@ -29,12 +29,20 @@ async function requireAdmin() {
   if (!user) return null;
   const svc = createAdminClient();
   const { data: profile } = await svc.from("profiles").select("role, is_disabled").eq("id", user.id).maybeSingle();
-  if (!profile || profile.role !== "admin" || profile.is_disabled) return null;
-  return { adminId: user.id, svc };
+  if (!profile || (profile.role !== "admin" && profile.role !== "super_admin") || profile.is_disabled) return null;
+  return { adminId: user.id, svc, isSuperAdmin: profile.role === "super_admin" };
 }
 
 function validRole(role: unknown): role is UserRole {
-  return role === "player" || role === "admin";
+  return role === "player" || role === "admin" || role === "super_admin";
+}
+
+const ELEVATED: ReadonlySet<string> = new Set(["admin", "super_admin"]);
+
+/** The role currently stored for a target account, or null if it doesn't exist. */
+async function targetRole(svc: ReturnType<typeof createAdminClient>, userId: string): Promise<string | null> {
+  const { data } = await svc.from("profiles").select("role").eq("id", userId).maybeSingle();
+  return data?.role ?? null;
 }
 
 export async function createAccount(input: {
@@ -56,7 +64,10 @@ export async function createAccount(input: {
   if (!Number.isInteger(balance) || balance < 0 || balance > MAX_STARTING_BALANCE) {
     return fail(`Starting Game Coins must be a whole number from 0 to ${MAX_STARTING_BALANCE.toLocaleString("en-US")}`);
   }
-  if (!validRole(input.role)) return fail("Role must be player or admin");
+  if (!validRole(input.role)) return fail("Role must be player, admin or super admin");
+  if (ELEVATED.has(input.role) && !ctx.isSuperAdmin) {
+    return fail("Only a super admin can create admin accounts");
+  }
 
   const { data: taken } = await ctx.svc.from("profiles").select("id").eq("username", username).maybeSingle();
   if (taken) return fail(`Username "${username}" is already taken`);
@@ -92,6 +103,9 @@ export async function resetPassword(input: { userId: string; password: string })
   if (!UUID.test(input.userId)) return fail("Invalid account");
   const passwordError = validatePassword(String(input.password ?? ""));
   if (passwordError) return fail(passwordError);
+  if (!ctx.isSuperAdmin && ELEVATED.has((await targetRole(ctx.svc, input.userId)) ?? "")) {
+    return fail("Only a super admin can manage admin accounts");
+  }
   const { error } = await ctx.svc.auth.admin.updateUserById(input.userId, { password: input.password });
   return error ? fail(error.message) : { ok: true, data: undefined };
 }
@@ -101,6 +115,9 @@ export async function setAccountDisabled(input: { userId: string; disabled: bool
   if (!ctx) return fail("Admins only");
   if (!UUID.test(input.userId)) return fail("Invalid account");
   if (input.userId === ctx.adminId) return fail("You can't disable your own account");
+  if (!ctx.isSuperAdmin && ELEVATED.has((await targetRole(ctx.svc, input.userId)) ?? "")) {
+    return fail("Only a super admin can manage admin accounts");
+  }
 
   const { error } = await ctx.svc.auth.admin.updateUserById(input.userId, {
     ban_duration: input.disabled ? BAN_FOREVER : "none",
@@ -118,8 +135,14 @@ export async function setAccountRole(input: { userId: string; role: UserRole }):
   const ctx = await requireAdmin();
   if (!ctx) return fail("Admins only");
   if (!UUID.test(input.userId)) return fail("Invalid account");
-  if (!validRole(input.role)) return fail("Role must be player or admin");
-  if (input.userId === ctx.adminId && input.role !== "admin") return fail("You can't remove your own admin role");
+  if (!validRole(input.role)) return fail("Role must be player, admin or super admin");
+  if (input.userId === ctx.adminId && input.role === "player") return fail("You can't remove your own admin role");
+  if (!ctx.isSuperAdmin) {
+    const current = (await targetRole(ctx.svc, input.userId)) ?? "";
+    if (ELEVATED.has(input.role) || ELEVATED.has(current)) {
+      return fail("Only a super admin can assign or change admin roles");
+    }
+  }
 
   const { error } = await ctx.svc.rpc("admin_set_account_flags", {
     p_user_id: input.userId,
@@ -134,6 +157,9 @@ export async function deleteAccount(input: { userId: string }): Promise<ActionRe
   if (!ctx) return fail("Admins only");
   if (!UUID.test(input.userId)) return fail("Invalid account");
   if (input.userId === ctx.adminId) return fail("You can't delete your own account");
+  if (!ctx.isSuperAdmin && ELEVATED.has((await targetRole(ctx.svc, input.userId)) ?? "")) {
+    return fail("Only a super admin can manage admin accounts");
+  }
   const { error } = await ctx.svc.auth.admin.deleteUser(input.userId);
   return error ? fail(error.message) : { ok: true, data: undefined };
 }

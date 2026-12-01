@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
 
-/** Game Coins glyph. */
+/** Game Coins glyph: a quiet platinum coin. */
 export function CoinIcon({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-amber-300 to-amber-500 text-[8px] font-black leading-none text-amber-950 ring-1 ring-amber-200/60",
+        "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-linear-to-b from-zinc-100 to-zinc-400 text-[8px] font-bold leading-none tracking-tight text-zinc-900 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.5)]",
         className,
       )}
     >

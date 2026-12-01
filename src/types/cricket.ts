@@ -7,7 +7,7 @@
 export type MatchFormat = "T20" | "ODI" | "TEST" | "T10" | "OTHER";
 /** Where a match comes from: the practice simulator, the real-data feed, or an admin. */
 export type MatchSource = "simulated" | "cricapi" | "manual";
-export type UserRole = "player" | "admin";
+export type UserRole = "player" | "admin" | "super_admin";
 export type MatchStatus = "upcoming" | "live" | "completed";
 export type TeamSide = "A" | "B";
 export type MarketOptionKey = "A" | "B";
@@ -218,18 +218,25 @@ export interface AdminPlayer {
   role: UserRole;
   isDisabled: boolean;
   balance: number;
+  /** Winnings parked by the "hold winnings" effect, awaiting release. */
+  heldBalance: number;
   lastDailyClaimAt: string | null;
   totalPredictions: number;
   pendingPredictions: number;
   wins: number;
   losses: number;
   inPlay: number;
+  /** Account effects (admin-controlled). */
+  lagMs: number;
+  blockRewards: boolean;
+  holdWinnings: boolean;
   createdAt: string;
 }
 
 export interface AdminPredictionRow {
   id: string;
   createdAt: string;
+  userId: string;
   username: string;
   matchLabel: string;
   question: string;
@@ -237,6 +244,13 @@ export interface AdminPredictionRow {
   stake: number;
   payout: number;
   status: PredictionStatus;
+}
+
+/** The signed-in account's own active effects, read from player_effects. */
+export interface AccountEffects {
+  lagMs: number;
+  blockRewards: boolean;
+  holdWinnings: boolean;
 }
 
 export interface AdminTransactionRow {
@@ -253,6 +267,8 @@ export interface AdminSettings {
   simEnabled: boolean;
   realDataEnabled: boolean;
   syncIntervalMinutes: number;
+  /** Global daily-reward switch. When false, nobody can claim. */
+  dailyClaimEnabled: boolean;
   lastSyncAt: string | null;
   lastSyncStatus: string | null;
   lastSyncMessage: string | null;

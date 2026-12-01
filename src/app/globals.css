@@ -3,40 +3,385 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-obsidian: #06080d;
-  --color-panel: #0c111b;
-  --color-panel-2: #111827;
 }
+
+@theme {
+  /* Neutral near-black surfaces. No hue, so the single accent carries all the colour. */
+  --color-obsidian: #0a0a0b;
+  --color-panel: #111113;
+  --color-panel-2: #17171a;
+  --color-line: rgb(255 255 255 / 0.06);
+  --color-line-strong: rgb(255 255 255 / 0.1);
+
+  /* The one accent: live, selected, your side and positive results. */
+  --color-accent: #d0f04c;
+  /* Reserved for losses, wickets and errors. */
+  --color-negative: #ff6b6b;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ---------------------------------------------------------------------------
+ * Base
+ * ------------------------------------------------------------------------- */
 
 :root {
   color-scheme: dark;
+  interpolate-size: allow-keywords;
+  /* Chrome heights. The tab bar only exists below the lg breakpoint. */
+  --header-h: calc(3.5rem + env(safe-area-inset-top, 0px));
+  --tabbar-h: calc(4rem + env(safe-area-inset-bottom, 0px));
+  /* Where in-page sticky bars (filters) pin. */
+  --sticky-top: var(--header-h);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-body {
-  background-color: var(--color-obsidian);
-  background-image:
-    radial-gradient(1200px 500px at 10% -10%, rgb(16 185 129 / 0.08), transparent 60%),
-    radial-gradient(900px 400px at 110% 0%, rgb(245 158 11 / 0.06), transparent 60%);
-  background-attachment: fixed;
-  color: #e2e8f0;
+@media (min-width: 40rem) {
+  :root {
+    --sticky-top: calc(var(--header-h) + 0.5rem);
+  }
 }
 
+@media (min-width: 64rem) {
+  :root {
+    --header-h: 4rem;
+    --tabbar-h: 0px;
+    --sticky-top: calc(var(--header-h) + 0.75rem);
+  }
+}
+
+/* In the base layer so utilities (e.g. `outline-none`) can still override these. */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--header-h) + 3.5rem);
+  }
+
+  body {
+    background-color: var(--color-obsidian);
+    color: var(--color-zinc-200);
+    font-feature-settings: "ss01", "cv11";
+    overscroll-behavior-y: none;
+  }
+
+  /* A single soft light from above. Fixed layer: `background-attachment: fixed` repaints on scroll on mobile. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(1100px 480px at 50% -18%, rgb(255 255 255 / 0.045), transparent 70%);
+  }
+
+  a,
+  button,
+  [role="button"],
+  [role="tab"],
+  label,
+  summary {
+    touch-action: manipulation;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(208 240 76 / 0.3);
+    color: #fff;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Utilities
+ * ------------------------------------------------------------------------- */
+
+/** Standard surface. Flat, hairline border. */
+@utility card {
+  border: 1px solid var(--color-line);
+  border-radius: 1.25rem;
+  background: var(--color-panel);
+}
+
+/** Inset surface used inside cards and sheets. */
+@utility well {
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.02);
+}
+
+/** Frosted chrome for sticky bars. */
+@utility glass {
+  background: rgb(10 10 11 / 0.82);
+  -webkit-backdrop-filter: saturate(140%) blur(16px);
+  backdrop-filter: saturate(140%) blur(16px);
+}
+
+/** Tactile press feedback. */
+@utility pressable {
+  transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out-soft);
+  -webkit-user-select: none;
+  user-select: none;
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/** Small section label. Sentence case, quiet. */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--color-zinc-500);
+}
+
+/* `backwards` (not `both`) so no transform lingers after the animation ends. */
 @utility animate-in {
-  animation: pc-enter 180ms ease-out;
+  animation: pc-fade-up 320ms var(--ease-out-soft) backwards;
+}
+
+@utility animate-fade {
+  animation: pc-fade 220ms var(--ease-out-soft) backwards;
 }
 
 @utility animate-live {
-  animation: pc-live 1.6s ease-in-out infinite;
+  animation: pc-live 2s ease-in-out infinite;
+}
+
+/** Expanding halo behind a live dot. */
+@utility animate-ring {
+  animation: pc-ring 2s var(--ease-out-soft) infinite;
+}
+
+/** A changed number rolls up into place (re-key the element to replay). */
+@utility animate-tick {
+  animation: pc-tick 360ms var(--ease-out-soft) backwards;
+}
+
+/** Bar segments grow in from their leading edge. */
+@utility animate-grow-x {
+  transform-origin: left center;
+  animation: pc-grow-x 900ms var(--ease-out-soft) backwards;
+}
+
+/** A soft light sweeping along a live bar. The host needs `relative overflow-hidden`. */
+@utility animate-sheen {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+    transform: translateX(-100%);
+    animation: pc-sheen 2.8s var(--ease-out-soft) infinite;
+  }
 }
 
 @utility animate-flash {
   animation: pc-flash 900ms ease-out;
 }
 
-@keyframes pc-enter {
+@utility animate-pop {
+  animation: pc-pop 320ms var(--ease-out-soft) backwards;
+}
+
+@utility animate-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.03) 0%,
+    rgb(255 255 255 / 0.07) 50%,
+    rgb(255 255 255 / 0.03) 100%
+  );
+  background-size: 200% 100%;
+  animation: pc-shimmer 1.4s linear infinite;
+}
+
+/* Smooth accordion: animate grid rows between 0fr and 1fr. */
+@utility collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms var(--ease-out-soft);
+  &[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
+  & > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Sheets and dialogs (see components/ui/sheet.tsx)
+ *
+ * Heights are relative to the sheet's frame, which tracks the visual viewport,
+ * so a sheet always fits above the on-screen keyboard on small phones.
+ * ------------------------------------------------------------------------- */
+
+.pc-backdrop[data-state="open"] {
+  animation: pc-fade 240ms var(--ease-out-soft) both;
+}
+.pc-backdrop[data-state="closed"] {
+  animation: pc-fade-out 220ms ease-in both;
+}
+
+.pc-sheet {
+  /* Tallest a sheet may grow: its frame minus the status bar. */
+  --sheet-cap: calc(100% - env(safe-area-inset-top, 0px) - 0.5rem);
+  min-height: 0;
+  max-height: min(92%, var(--sheet-cap));
+  transition:
+    transform 320ms var(--ease-sheet),
+    max-height 320ms var(--ease-sheet),
+    min-height 320ms var(--ease-sheet),
+    max-width 320ms var(--ease-sheet),
+    opacity 200ms ease;
+}
+.pc-sheet[data-expanded="true"] {
+  min-height: var(--sheet-cap);
+  max-height: var(--sheet-cap);
+}
+/* No fill-mode on the enter animation: a filled transform would override the inline drag offset. */
+.pc-sheet[data-state="open"] {
+  animation: pc-sheet-up 380ms var(--ease-sheet);
+}
+.pc-sheet[data-state="closed"] {
+  transform: translateY(100%);
+}
+
+@media (min-width: 40rem) {
+  .pc-sheet {
+    max-height: min(85%, 52rem);
+  }
+  .pc-sheet[data-expanded="true"] {
+    min-height: 70%;
+    max-height: 90%;
+  }
+  .pc-sheet[data-state="open"] {
+    animation: pc-modal-in 260ms var(--ease-out-soft);
+  }
+  .pc-sheet[data-state="closed"] {
+    transform: translateY(8px) scale(0.98);
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Route transitions (React <ViewTransition>, see components/PageTransition.tsx)
+ * ------------------------------------------------------------------------- */
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(tab-bar) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header),
+::view-transition-old(tab-bar) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(tab-bar) {
+  animation: none;
+}
+
+::view-transition-old(.nav-forward) {
+  --slide-offset: -28px;
+  animation:
+    140ms ease-in both pc-vt-fade reverse,
+    280ms var(--ease-out-soft) both pc-vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 28px;
+  animation:
+    200ms ease-out 100ms both pc-vt-fade,
+    300ms var(--ease-out-soft) both pc-vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide-offset: 28px;
+  animation:
+    140ms ease-in both pc-vt-fade reverse,
+    280ms var(--ease-out-soft) both pc-vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -28px;
+  animation:
+    200ms ease-out 100ms both pc-vt-fade,
+    300ms var(--ease-out-soft) both pc-vt-slide;
+}
+
+/* ---------------------------------------------------------------------------
+ * Keyframes
+ * ------------------------------------------------------------------------- */
+
+@keyframes pc-fade-up {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.98);
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pc-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pc-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pc-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes pc-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -50,16 +395,99 @@ body {
     opacity: 1;
   }
   50% {
-    opacity: 0.35;
+    opacity: 0.4;
+  }
+}
+
+@keyframes pc-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+@keyframes pc-tick {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pc-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pc-sheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  55%,
+  100% {
+    transform: translateX(100%);
   }
 }
 
 @keyframes pc-flash {
   from {
-    background-color: rgb(16 185 129 / 0.25);
+    background-color: rgb(208 240 76 / 0.16);
   }
   to {
     background-color: transparent;
+  }
+}
+
+@keyframes pc-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pc-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes pc-vt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pc-vt-slide {
+  from {
+    translate: var(--slide-offset) 0;
+  }
+  to {
+    translate: 0 0;
   }
 }
 
@@ -70,5 +498,11 @@ body {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }

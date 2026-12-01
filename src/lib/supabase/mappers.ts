@@ -235,6 +235,7 @@ export function mapAdminSettings(json: Json): AdminSettings {
     simEnabled: o.sim_enabled !== false,
     realDataEnabled: o.real_data_enabled !== false,
     syncIntervalMinutes: num(o.sync_interval_minutes) || 15,
+    dailyClaimEnabled: o.daily_claim_enabled !== false,
     lastSyncAt: asString(o.last_sync_at),
     lastSyncStatus: asString(o.last_sync_status),
     lastSyncMessage: asString(o.last_sync_message),
@@ -248,19 +249,27 @@ type AdminPlayerRow = Database["public"]["Functions"]["admin_list_players"]["Ret
 type AdminPredictionDbRow = Database["public"]["Functions"]["admin_recent_predictions"]["Returns"][number];
 type AdminTransactionDbRow = Database["public"]["Functions"]["admin_recent_transactions"]["Returns"][number];
 
+function toRole(role: string): "player" | "admin" | "super_admin" {
+  return role === "admin" || role === "super_admin" ? role : "player";
+}
+
 export function mapAdminPlayer(row: AdminPlayerRow): AdminPlayer {
   return {
     userId: row.user_id,
     username: row.username,
-    role: row.role === "admin" ? "admin" : "player",
+    role: toRole(row.role),
     isDisabled: row.is_disabled,
     balance: row.balance,
+    heldBalance: row.held_balance,
     lastDailyClaimAt: row.last_daily_claim_at,
     totalPredictions: row.total_predictions,
     pendingPredictions: row.pending_predictions,
     wins: row.wins,
     losses: row.losses,
     inPlay: row.in_play,
+    lagMs: row.lag_ms,
+    blockRewards: row.block_rewards,
+    holdWinnings: row.hold_winnings,
     createdAt: row.created_at,
   };
 }
@@ -269,6 +278,7 @@ export function mapAdminPrediction(row: AdminPredictionDbRow): AdminPredictionRo
   return {
     id: row.id,
     createdAt: row.created_at,
+    userId: row.user_id,
     username: row.username,
     matchLabel: row.match_label,
     question: row.question,

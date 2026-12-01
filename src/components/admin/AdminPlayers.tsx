@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Ban, Coins, KeyRound, Loader2, RefreshCw, Search, ShieldCheck, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
+import { Ban, Coins, KeyRound, Loader2, RefreshCw, Search, ShieldCheck, Sparkles, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import type { AdminData } from "@/hooks/useAdmin";
 import { useToast } from "@/hooks/useToast";
@@ -9,11 +9,19 @@ import { MAX_STARTING_BALANCE, MIN_PASSWORD_LENGTH, normalizeUsername } from "@/
 import { STARTER_BALANCE } from "@/lib/config";
 import { cn, errorMessage, formatGC } from "@/lib/utils";
 import type { AdminPlayer, UserRole } from "@/types/cricket";
+import { Avatar } from "../Avatar";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { CoinIcon } from "../ui/coin";
 import { Dialog } from "../ui/dialog";
 import { Field, Input, Select } from "../ui/input";
+import { AdminEffectsDialog } from "./AdminEffectsDialog";
+
+const ROLE_LABEL: Record<UserRole, string> = { player: "player", admin: "admin", super_admin: "super admin" };
+
+function roleTone(role: UserRole): "sky" | "violet" | "slate" {
+  return role === "super_admin" ? "violet" : role === "admin" ? "sky" : "slate";
+}
 
 function generatePassword(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
@@ -22,7 +30,7 @@ function generatePassword(): string {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
-function CreateAccountForm({ actions }: { actions: AdminData["actions"] }) {
+function CreateAccountForm({ actions, isSuperAdmin }: { actions: AdminData["actions"]; isSuperAdmin: boolean }) {
   const { toast } = useToast();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState(generatePassword);
@@ -49,11 +57,11 @@ function CreateAccountForm({ actions }: { actions: AdminData["actions"] }) {
   };
 
   return (
-    <section className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4">
-      <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+    <section className="card border-emerald-400/20 p-4 sm:p-5">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
         <UserPlus className="size-4 text-emerald-300" /> Create account
       </h3>
-      <p className="mt-1 text-xs text-slate-400">Players can&apos;t sign up themselves. Share the username and password with them.</p>
+      <p className="mt-1 text-xs text-zinc-400">Players can&apos;t sign up themselves. Share the username and password with them.</p>
       <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_160px_120px_auto] lg:items-end">
         <Field label="Username">
           <Input
@@ -75,7 +83,7 @@ function CreateAccountForm({ actions }: { actions: AdminData["actions"] }) {
               autoComplete="new-password"
               className="font-mono"
             />
-            <Button variant="secondary" size="icon" className="h-10 shrink-0" onClick={() => setPassword(generatePassword())} aria-label="Generate password">
+            <Button variant="secondary" size="icon" className="size-11 shrink-0 sm:size-10" onClick={() => setPassword(generatePassword())} aria-label="Generate password">
               <RefreshCw className="size-4" />
             </Button>
           </div>
@@ -90,34 +98,35 @@ function CreateAccountForm({ actions }: { actions: AdminData["actions"] }) {
           />
         </Field>
         <Field label="Role">
-          <Select value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
+          <Select value={role} onChange={(e) => setRole(e.target.value as UserRole)} disabled={!isSuperAdmin}>
             <option value="player">Player</option>
-            <option value="admin">Admin</option>
+            {isSuperAdmin ? <option value="admin">Admin</option> : null}
+            {isSuperAdmin ? <option value="super_admin">Super admin</option> : null}
           </Select>
         </Field>
-        <Button type="submit" className="h-10" disabled={pending || username.length < 3 || Number(balance) > MAX_STARTING_BALANCE}>
+        <Button type="submit" className="h-11 sm:h-10" disabled={pending || username.length < 3 || Number(balance) > MAX_STARTING_BALANCE}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />}
           Create
         </Button>
       </form>
       {created ? (
-        <div className="mt-4 rounded-xl border border-slate-700 bg-slate-950/80 p-3 text-sm">
+        <div className="well mt-4 p-3.5 text-sm">
           <p className="font-semibold text-emerald-300">Share these login details</p>
-          <div className="mt-2 grid gap-1 font-mono text-slate-200 sm:grid-cols-3">
+          <div className="mt-2 grid gap-1 break-all font-mono text-zinc-200 sm:grid-cols-3">
             <span>
-              <span className="text-slate-500">username </span>
+              <span className="text-zinc-500">username </span>
               {created.username}
             </span>
             <span>
-              <span className="text-slate-500">password </span>
+              <span className="text-zinc-500">password </span>
               {created.password}
             </span>
             <span>
-              <span className="text-slate-500">balance </span>
+              <span className="text-zinc-500">balance </span>
               {formatGC(created.balance)} GC
             </span>
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">The password isn&apos;t shown again after you leave this page.</p>
+          <p className="mt-2 text-[11px] text-zinc-500">The password isn&apos;t shown again after you leave this page.</p>
         </div>
       ) : null}
     </section>
@@ -197,7 +206,7 @@ function PlayerDialogs({
                     ? d === "add"
                       ? "border-emerald-500 bg-emerald-500/15 text-emerald-300"
                       : "border-rose-500 bg-rose-500/15 text-rose-300"
-                    : "border-slate-700 text-slate-400",
+                    : "border-line-strong text-zinc-400",
                 )}
               >
                 {d === "add" ? "Add coins" : "Remove coins"}
@@ -210,9 +219,9 @@ function PlayerDialogs({
           <Field label="Note (shown in the ledger)">
             <Input value={note} onChange={(e) => setNote(e.target.value.slice(0, 200))} placeholder="Tournament prize" />
           </Field>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-zinc-400">
             Balance after:{" "}
-            <span className="font-mono text-slate-100">
+            <span className="font-mono text-zinc-100">
               {formatGC(Math.max(0, player.balance + (direction === "add" ? value : -value)))} GC
             </span>
           </p>
@@ -241,7 +250,7 @@ function PlayerDialogs({
           <Field label="New password">
             <div className="flex gap-1.5">
               <Input value={password} onChange={(e) => setPassword(e.target.value)} minLength={MIN_PASSWORD_LENGTH} required className="font-mono" />
-              <Button variant="secondary" size="icon" className="h-10 shrink-0" onClick={() => setPassword(generatePassword())} aria-label="Generate password">
+              <Button variant="secondary" size="icon" className="size-11 shrink-0 sm:size-10" onClick={() => setPassword(generatePassword())} aria-label="Generate password">
                 <RefreshCw className="size-4" />
               </Button>
             </div>
@@ -279,11 +288,139 @@ function PlayerDialogs({
   );
 }
 
-export function AdminPlayers({ data }: { data: AdminData }) {
+
+function PlayerActions({
+  player,
+  self,
+  busy,
+  canManageElevated,
+  onDialog,
+  onEffects,
+  onToggle,
+  labelled = false,
+}: {
+  player: AdminPlayer;
+  self: boolean;
+  busy: string | null;
+  /** Caller may act on admin / super admin targets (i.e. is a super admin). */
+  canManageElevated: boolean;
+  onDialog: (state: DialogState) => void;
+  onEffects: (player: AdminPlayer) => void;
+  onToggle: (player: AdminPlayer, kind: "disable" | "role") => void;
+  /** Show text under each icon (phone card layout). */
+  labelled?: boolean;
+}) {
+  const elevated = player.role !== "player";
+  const lockedTarget = elevated && !canManageElevated;
+  const actions = [
+    {
+      key: "coins",
+      label: "Coins",
+      title: "Adjust Game Coins",
+      icon: <Coins className="size-4 text-amber-200" />,
+      onClick: () => onDialog({ kind: "coins", player }),
+      disabled: false,
+    },
+    {
+      key: "effects",
+      label: "Effects",
+      title: lockedTarget ? "Super admin only" : "Account effects",
+      icon: <Sparkles className="size-4 text-amber-300" />,
+      onClick: () => onEffects(player),
+      disabled: lockedTarget,
+    },
+    {
+      key: "password",
+      label: "Password",
+      title: "Reset password",
+      icon: <KeyRound className="size-4" />,
+      onClick: () => onDialog({ kind: "password", player }),
+      disabled: lockedTarget,
+    },
+    {
+      key: "role",
+      label: elevated ? "Demote" : "Promote",
+      title: !canManageElevated ? "Super admin only" : elevated ? "Make player" : "Make admin",
+      icon:
+        busy === player.userId + "role" ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <ShieldCheck className="size-4 text-sky-300" />
+        ),
+      onClick: () => onToggle(player, "role"),
+      disabled: self || !canManageElevated || busy !== null,
+    },
+    {
+      key: "disable",
+      label: player.isDisabled ? "Enable" : "Disable",
+      title: player.isDisabled ? "Enable account" : "Disable account",
+      icon:
+        busy === player.userId + "disable" ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : player.isDisabled ? (
+          <UserRoundCheck className="size-4 text-emerald-300" />
+        ) : (
+          <Ban className="size-4 text-amber-300" />
+        ),
+      onClick: () => onToggle(player, "disable"),
+      disabled: self || lockedTarget || busy !== null,
+    },
+    {
+      key: "delete",
+      label: "Delete",
+      title: "Delete account",
+      icon: <Trash2 className="size-4 text-rose-300" />,
+      onClick: () => onDialog({ kind: "delete", player }),
+      disabled: self || lockedTarget,
+    },
+  ];
+
+  if (labelled) {
+    return (
+      <div className="grid grid-cols-3 gap-1.5">
+        {actions.map((a) => (
+          <button
+            key={a.key}
+            type="button"
+            onClick={a.onClick}
+            disabled={a.disabled}
+            title={a.title}
+            className="pressable flex h-14 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-white/[0.03] text-[10px] font-medium text-zinc-400 hover:bg-white/[0.06] disabled:opacity-35"
+          >
+            {a.icon}
+            {a.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex justify-end gap-1">
+      {actions.map((a) => (
+        <Button
+          key={a.key}
+          size="icon"
+          variant={a.key === "coins" ? "secondary" : "ghost"}
+          className="size-9"
+          onClick={a.onClick}
+          disabled={a.disabled}
+          title={a.title}
+          aria-label={a.title}
+        >
+          {a.icon}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+export function AdminPlayers({ data, isSuperAdmin }: { data: AdminData; isSuperAdmin: boolean }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<DialogState>(null);
+  const [effectsPlayer, setEffectsPlayer] = useState<AdminPlayer | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const rows = useMemo(() => {
@@ -298,7 +435,7 @@ export function AdminPlayers({ data }: { data: AdminData }) {
         await data.actions.setDisabled(player.userId, !player.isDisabled);
         toast({ variant: "info", title: `${player.username} ${player.isDisabled ? "enabled" : "disabled"}` });
       } else {
-        const role: UserRole = player.role === "admin" ? "player" : "admin";
+        const role: UserRole = player.role === "player" ? "admin" : "player";
         await data.actions.setRole(player.userId, role);
         toast({ variant: "info", title: `${player.username} is now ${role === "admin" ? "an admin" : "a player"}` });
       }
@@ -309,125 +446,145 @@ export function AdminPlayers({ data }: { data: AdminData }) {
     }
   };
 
+  const onToggle = (player: AdminPlayer, kind: "disable" | "role") => void toggle(player, kind);
+
   return (
     <div className="space-y-4">
-      <CreateAccountForm actions={data.actions} />
+      <CreateAccountForm actions={data.actions} isSuperAdmin={isSuperAdmin} />
 
-      <section className="overflow-hidden rounded-2xl border border-slate-800 bg-panel/80">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
-          <h3 className="text-sm font-bold text-white">
-            Accounts <span className="ml-1 text-slate-500">{data.players.length}</span>
+      <section className="card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5">
+          <h3 className="text-sm font-semibold text-white">
+            Accounts <span className="ml-1 font-normal text-zinc-500">{data.players.length}</span>
           </h3>
-          <div className="relative w-full max-w-56">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search username" className="h-9 pl-8" />
+          <div className="relative w-full sm:max-w-60">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" aria-hidden />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search username"
+              className="pl-9"
+              aria-label="Search accounts"
+            />
           </div>
         </div>
-        <div className="overflow-x-auto">
+
+        {rows.length === 0 ? <p className="px-4 py-10 text-center text-sm text-zinc-500">No accounts match.</p> : null}
+
+        <ul className="divide-y divide-line md:hidden">
+          {rows.map((p) => {
+            const self = p.userId === user?.id;
+            return (
+              <li key={p.userId} className={cn("space-y-3 p-4", p.isDisabled && "opacity-60")}>
+                <div className="flex items-center gap-3">
+                  <Avatar name={p.username} className="size-10 text-xs" />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-zinc-100">
+                      <span className="truncate">{p.username}</span>
+                      {self ? <span className="text-[10px] font-semibold uppercase text-emerald-300">You</span> : null}
+                    </p>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      <Badge tone={roleTone(p.role)}>{ROLE_LABEL[p.role]}</Badge>
+                      {p.isDisabled ? <Badge tone="rose">disabled</Badge> : null}
+                      {p.heldBalance > 0 ? <Badge tone="amber">held {formatGC(p.heldBalance)}</Badge> : null}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="flex items-center justify-end gap-1 font-mono text-sm font-semibold tabular-nums text-amber-100">
+                      <CoinIcon className="size-3.5 text-[5px]" />
+                      {formatGC(p.balance)}
+                    </p>
+                    <p className="mt-0.5 text-[11px] tabular-nums text-zinc-500">
+                      {p.wins}W-{p.losses}L · {formatGC(p.inPlay)} in play
+                    </p>
+                  </div>
+                </div>
+                <PlayerActions
+                  player={p}
+                  self={self}
+                  busy={busy}
+                  canManageElevated={isSuperAdmin}
+                  onDialog={setDialog}
+                  onEffects={setEffectsPlayer}
+                  onToggle={onToggle}
+                  labelled
+                />
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="border-b border-slate-800 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th className="px-4 py-2.5">Account</th>
-                <th className="px-4 py-2.5 text-right">Balance</th>
-                <th className="px-4 py-2.5 text-right">In play</th>
-                <th className="px-4 py-2.5 text-right">Record</th>
-                <th className="px-4 py-2.5">Status</th>
-                <th className="px-4 py-2.5 text-right">Actions</th>
+              <tr className="border-b border-line text-left text-[11px] font-medium text-zinc-500">
+                <th className="px-4 py-3 font-medium">Account</th>
+                <th className="px-4 py-3 text-right font-medium">Balance</th>
+                <th className="px-4 py-3 text-right font-medium">In play</th>
+                <th className="px-4 py-3 text-right font-medium">Record</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70 tabular-nums">
+            <tbody className="divide-y divide-line tabular-nums">
               {rows.map((p) => {
                 const self = p.userId === user?.id;
                 return (
-                  <tr key={p.userId} className={cn("hover:bg-slate-900/50", p.isDisabled && "opacity-60")}>
+                  <tr key={p.userId} className={cn("hover:bg-white/[0.02]", p.isDisabled && "opacity-60")}>
                     <td className="px-4 py-2.5">
-                      <p className="font-semibold text-slate-100">
-                        {p.username}
-                        {self ? <span className="ml-1.5 text-[10px] font-bold uppercase text-emerald-300">You</span> : null}
-                      </p>
-                      <p className="text-[11px] text-slate-500">Joined {new Date(p.createdAt).toLocaleDateString()}</p>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={p.username} />
+                        <div>
+                          <p className="font-semibold text-zinc-100">
+                            {p.username}
+                            {self ? <span className="ml-1.5 text-[10px] font-semibold uppercase text-emerald-300">You</span> : null}
+                          </p>
+                          <p className="text-[11px] text-zinc-500">Joined {new Date(p.createdAt).toLocaleDateString()}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-2.5 text-right">
-                      <span className="inline-flex items-center gap-1 font-mono font-bold text-amber-200">
+                      <span className="inline-flex items-center gap-1 font-mono font-semibold text-amber-100">
                         <CoinIcon className="size-3.5 text-[5px]" />
                         {formatGC(p.balance)}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-slate-300">
+                    <td className="px-4 py-2.5 text-right font-mono text-zinc-300">
                       {formatGC(p.inPlay)}
-                      <span className="text-[11px] text-slate-500"> ({p.pendingPredictions})</span>
+                      <span className="text-[11px] text-zinc-500"> ({p.pendingPredictions})</span>
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-slate-400">
+                    <td className="px-4 py-2.5 text-right font-mono text-zinc-400">
                       {p.wins}W-{p.losses}L
                     </td>
                     <td className="px-4 py-2.5">
-                      <div className="flex gap-1">
-                        <Badge tone={p.role === "admin" ? "sky" : "slate"}>{p.role}</Badge>
+                      <div className="flex flex-wrap gap-1">
+                        <Badge tone={roleTone(p.role)}>{ROLE_LABEL[p.role]}</Badge>
                         {p.isDisabled ? <Badge tone="rose">disabled</Badge> : null}
+                        {p.heldBalance > 0 ? <Badge tone="amber">held {formatGC(p.heldBalance)}</Badge> : null}
                       </div>
                     </td>
                     <td className="px-4 py-2.5">
-                      <div className="flex justify-end gap-1">
-                        <Button size="sm" variant="secondary" onClick={() => setDialog({ kind: "coins", player: p })} title="Adjust Game Coins">
-                          <Coins className="size-3.5" /> GC
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "password", player: p })} title="Reset password" aria-label="Reset password">
-                          <KeyRound className="size-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={self || busy !== null}
-                          onClick={() => void toggle(p, "role")}
-                          title={p.role === "admin" ? "Make player" : "Make admin"}
-                          aria-label={p.role === "admin" ? "Make player" : "Make admin"}
-                        >
-                          {busy === p.userId + "role" ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5" />}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={self || busy !== null}
-                          onClick={() => void toggle(p, "disable")}
-                          title={p.isDisabled ? "Enable account" : "Disable account"}
-                          aria-label={p.isDisabled ? "Enable account" : "Disable account"}
-                        >
-                          {busy === p.userId + "disable" ? (
-                            <Loader2 className="size-3.5 animate-spin" />
-                          ) : p.isDisabled ? (
-                            <UserRoundCheck className="size-3.5 text-emerald-300" />
-                          ) : (
-                            <Ban className="size-3.5 text-amber-300" />
-                          )}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={self}
-                          onClick={() => setDialog({ kind: "delete", player: p })}
-                          title="Delete account"
-                          aria-label="Delete account"
-                        >
-                          <Trash2 className="size-3.5 text-rose-300" />
-                        </Button>
-                      </div>
+                      <PlayerActions
+                        player={p}
+                        self={self}
+                        busy={busy}
+                        canManageElevated={isSuperAdmin}
+                        onDialog={setDialog}
+                        onEffects={setEffectsPlayer}
+                        onToggle={onToggle}
+                      />
                     </td>
                   </tr>
                 );
               })}
-              {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
-                    No accounts match.
-                  </td>
-                </tr>
-              ) : null}
             </tbody>
           </table>
         </div>
       </section>
 
       <PlayerDialogs state={dialog} onClose={() => setDialog(null)} actions={data.actions} />
+      <AdminEffectsDialog player={effectsPlayer} onClose={() => setEffectsPlayer(null)} actions={data.actions} />
     </div>
   );
 }

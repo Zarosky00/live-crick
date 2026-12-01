@@ -31,22 +31,22 @@ export function AdminActivity({ data, compact = false }: { data: AdminData; comp
 
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      <section className="overflow-hidden rounded-2xl border border-slate-800 bg-panel/80">
-        <h3 className="border-b border-slate-800 px-4 py-3 text-sm font-bold text-white">Latest predictions</h3>
-        <ul className="divide-y divide-slate-800/70">
-          {predictions.length === 0 ? <li className="px-4 py-8 text-center text-sm text-slate-500">No predictions yet.</li> : null}
+      <section className="overflow-hidden card">
+        <h3 className="border-b border-line px-4 py-3 text-sm font-semibold text-white">Latest predictions</h3>
+        <ul className="divide-y divide-line">
+          {predictions.length === 0 ? <li className="px-4 py-8 text-center text-sm text-zinc-500">No predictions yet.</li> : null}
           {predictions.map((p) => (
             <li key={p.id} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm">
               <div className="min-w-0">
-                <p className="truncate text-slate-200">
+                <p className="truncate text-zinc-200">
                   <span className="font-semibold">{p.username}</span> · {p.optionLabel}
                 </p>
-                <p className="truncate text-[11px] text-slate-500">
+                <p className="truncate text-[11px] text-zinc-500">
                   {p.matchLabel} · {p.question} · {time(p.createdAt)}
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="font-mono tabular-nums text-slate-200">{formatGC(p.stake)} GC</p>
+                <p className="font-mono tabular-nums text-zinc-200">{formatGC(p.stake)} GC</p>
                 <Badge tone={PREDICTION_TONE[p.status]}>{p.status === "won" ? `won ${formatGC(p.payout)}` : p.status}</Badge>
               </div>
             </li>
@@ -54,17 +54,17 @@ export function AdminActivity({ data, compact = false }: { data: AdminData; comp
         </ul>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-800 bg-panel/80">
-        <h3 className="border-b border-slate-800 px-4 py-3 text-sm font-bold text-white">Game Coins ledger</h3>
-        <ul className="divide-y divide-slate-800/70">
-          {transactions.length === 0 ? <li className="px-4 py-8 text-center text-sm text-slate-500">No transactions yet.</li> : null}
+      <section className="overflow-hidden card">
+        <h3 className="border-b border-line px-4 py-3 text-sm font-semibold text-white">Game Coins ledger</h3>
+        <ul className="divide-y divide-line">
+          {transactions.length === 0 ? <li className="px-4 py-8 text-center text-sm text-zinc-500">No transactions yet.</li> : null}
           {transactions.map((t) => (
             <li key={t.id} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm">
               <div className="min-w-0">
-                <p className="truncate text-slate-200">
+                <p className="truncate text-zinc-200">
                   <span className="font-semibold">{t.username}</span> · {TX_LABEL[t.type]}
                 </p>
-                <p className="truncate text-[11px] text-slate-500">
+                <p className="truncate text-[11px] text-zinc-500">
                   {t.note ? `${t.note} · ` : ""}
                   {time(t.createdAt)}
                 </p>
@@ -74,7 +74,7 @@ export function AdminActivity({ data, compact = false }: { data: AdminData; comp
                   {t.amount > 0 ? "+" : ""}
                   {formatGC(t.amount)}
                 </p>
-                <p className="text-[11px] text-slate-500">bal {formatGC(t.balanceAfter)}</p>
+                <p className="text-[11px] text-zinc-500">bal {formatGC(t.balanceAfter)}</p>
               </div>
             </li>
           ))}

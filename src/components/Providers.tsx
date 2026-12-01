@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AccountEffectsProvider } from "@/hooks/useAccountEffects";
 import { AuthProvider } from "@/hooks/useAuth";
 import { AuthDialogProvider } from "@/hooks/useAuthDialog";
 import { LiveMatchesProvider } from "@/hooks/useLiveMatches";
@@ -13,15 +14,17 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ToastProvider>
       <AuthProvider>
-        <WalletProvider>
-          <PredictionsProvider>
-            <LiveMatchesProvider>
-              <PredictionSlipProvider>
-                <AuthDialogProvider>{children}</AuthDialogProvider>
-              </PredictionSlipProvider>
-            </LiveMatchesProvider>
-          </PredictionsProvider>
-        </WalletProvider>
+        <AccountEffectsProvider>
+          <WalletProvider>
+            <PredictionsProvider>
+              <LiveMatchesProvider>
+                <PredictionSlipProvider>
+                  <AuthDialogProvider>{children}</AuthDialogProvider>
+                </PredictionSlipProvider>
+              </LiveMatchesProvider>
+            </PredictionsProvider>
+          </WalletProvider>
+        </AccountEffectsProvider>
       </AuthProvider>
     </ToastProvider>
   );

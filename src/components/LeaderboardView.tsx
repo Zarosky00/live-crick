@@ -1,107 +1,151 @@
 "use client";
 
-import { Crown, Flame, Loader2, Medal, Trophy } from "lucide-react";
+import { AlertTriangle, Flame } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useLeaderboard } from "@/hooks/useLeaderboard";
 import { cn, formatGC } from "@/lib/utils";
+import type { LeaderboardEntry } from "@/types/cricket";
+import { Avatar } from "./Avatar";
 import { CoinIcon } from "./ui/coin";
+import { Skeleton } from "./ui/skeleton";
 
-const PODIUM = [
-  { icon: Crown, tone: "text-amber-300", ring: "ring-amber-400/40 bg-amber-400/10" },
-  { icon: Medal, tone: "text-slate-200", ring: "ring-slate-300/30 bg-slate-300/10" },
-  { icon: Medal, tone: "text-orange-300", ring: "ring-orange-400/30 bg-orange-400/10" },
-] as const;
+function winRate(entry: LeaderboardEntry): string {
+  return entry.wins + entry.losses > 0 ? `${Math.round(entry.winRate)}%` : "–";
+}
+
+function PodiumCard({ entry, me }: { entry: LeaderboardEntry; me: boolean }) {
+  const first = entry.rank === 1;
+  return (
+    <div
+      className={cn(
+        "card relative flex min-w-0 flex-col items-center px-2 pb-4 text-center",
+        first ? "pt-6 ring-1 ring-accent/30" : "pt-4",
+        me && !first && "ring-1 ring-white/20",
+      )}
+    >
+      <div className="relative">
+        <Avatar name={entry.username} className={cn(first ? "size-14 text-base" : "size-11 text-sm")} />
+        <span
+          className={cn(
+            "absolute -bottom-1.5 left-1/2 flex size-5 -translate-x-1/2 items-center justify-center rounded-full font-mono text-[10px] font-bold ring-2 ring-panel",
+            first ? "bg-accent text-zinc-950" : "bg-zinc-200 text-zinc-900",
+          )}
+        >
+          {entry.rank}
+        </span>
+      </div>
+      <p className="mt-3.5 w-full truncate px-1 text-[13px] font-medium text-white">
+        {entry.username}
+        {me ? <span className="sr-only"> (you)</span> : null}
+      </p>
+      <p className="mt-1 flex items-center justify-center gap-1 font-mono text-[13px] font-semibold tabular-nums text-zinc-100">
+        <CoinIcon className="size-3.5 text-[5px]" />
+        {formatGC(entry.balance)}
+      </p>
+      <p className="mt-1 font-mono text-[10px] tabular-nums text-zinc-500">{winRate(entry)}</p>
+    </div>
+  );
+}
+
+function Row({ entry, me }: { entry: LeaderboardEntry; me: boolean }) {
+  return (
+    <li className={cn("flex items-center gap-3 px-4 py-3", me && "bg-white/[0.03]")}>
+      <span className="w-6 shrink-0 text-center font-mono text-xs tabular-nums text-zinc-500">{entry.rank}</span>
+      <Avatar name={entry.username} />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1.5 truncate text-sm text-zinc-100">
+          <span className="truncate">{entry.username}</span>
+          {me ? (
+            <>
+              <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
+              <span className="sr-only">(you)</span>
+            </>
+          ) : null}
+        </p>
+        <p className="font-mono text-[11px] tabular-nums text-zinc-500">
+          {entry.wins}-{entry.losses} · {winRate(entry)}
+        </p>
+      </div>
+      {entry.currentStreak > 0 ? (
+        <span className="flex items-center gap-0.5 font-mono text-xs tabular-nums text-zinc-400" title="Current win streak">
+          <Flame className="size-3.5" aria-hidden />
+          {entry.currentStreak}
+        </span>
+      ) : null}
+      <span className="flex min-w-20 items-center justify-end gap-1.5 font-mono text-sm font-semibold tabular-nums text-white">
+        <CoinIcon className="size-4 text-[6px]" />
+        {formatGC(entry.balance)}
+      </span>
+    </li>
+  );
+}
 
 export function LeaderboardView() {
   const { entries, loading, error } = useLeaderboard();
   const { user } = useAuth();
+  const podium = entries.filter((e) => e.rank <= 3);
+  const rest = entries.filter((e) => e.rank > 3);
+  const mine = user ? entries.find((e) => e.userId === user.id) : undefined;
+  // Podium order: 2nd, 1st, 3rd.
+  const ordered = [podium.find((e) => e.rank === 2), podium.find((e) => e.rank === 1), podium.find((e) => e.rank === 3)];
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
-      <h1 className="flex items-center gap-2 text-2xl font-black tracking-tight text-white">
-        <Trophy className="size-6 text-amber-300" aria-hidden /> Leaderboard
-      </h1>
-      <p className="mt-1 text-sm text-slate-400">Top players by Game Coins balance, with win rate and current streak.</p>
+    <div className="mx-auto max-w-3xl px-4 pb-10 pt-5 sm:pt-7 lg:px-6">
+      <h1 className="text-2xl font-semibold tracking-tight text-white">Leaderboard</h1>
 
       {error ? (
-        <p className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{error}</p>
+        <p className="mt-4 flex items-center gap-2.5 rounded-2xl bg-negative/10 px-4 py-3 text-sm text-negative ring-1 ring-inset ring-negative/20">
+          <AlertTriangle className="size-4 shrink-0" aria-hidden /> {error}
+        </p>
       ) : null}
 
-      <div className="mt-5 overflow-hidden rounded-2xl border border-slate-800 bg-panel/80">
-        {loading ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-400">
-            <Loader2 className="size-4 animate-spin" /> Loading leaderboard…
+      {mine && mine.rank > 3 ? (
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.03] px-4 py-3 ring-1 ring-inset ring-white/[0.06]">
+          <Avatar name={mine.username} />
+          <p className="flex-1 text-sm text-zinc-400">
+            You <span className="font-mono font-semibold text-white">#{mine.rank}</span>
+          </p>
+          <span className="flex items-center gap-1.5 font-mono text-sm font-semibold tabular-nums text-white">
+            <CoinIcon className="size-4 text-[6px]" />
+            {formatGC(mine.balance)}
+          </span>
+        </div>
+      ) : null}
+
+      {loading ? (
+        <div className="mt-8 space-y-4" aria-hidden>
+          <div className="grid grid-cols-3 items-end gap-2.5">
+            <Skeleton className="h-36 rounded-[1.25rem]" />
+            <Skeleton className="h-44 rounded-[1.25rem]" />
+            <Skeleton className="h-36 rounded-[1.25rem]" />
           </div>
-        ) : entries.length === 0 ? (
-          <p className="py-16 text-center text-sm text-slate-500">No players yet. Be the first on the board.</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-800 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th className="w-14 px-4 py-3">#</th>
-                <th className="px-4 py-3">Player</th>
-                <th className="px-4 py-3 text-right">Game Coins</th>
-                <th className="hidden px-4 py-3 text-right sm:table-cell">Win rate</th>
-                <th className="px-4 py-3 text-right">Streak</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/70 tabular-nums">
-              {entries.map((entry) => {
-                const podium = entry.rank <= 3 ? PODIUM[entry.rank - 1] : null;
-                const me = user?.id === entry.userId;
-                return (
-                  <tr key={entry.userId} className={cn(me ? "bg-emerald-500/10" : "hover:bg-slate-900/50")}>
-                    <td className="px-4 py-3">
-                      {podium ? (
-                        <span className={cn("flex size-7 items-center justify-center rounded-full ring-1", podium.ring)}>
-                          <podium.icon className={cn("size-3.5", podium.tone)} aria-label={`Rank ${entry.rank}`} />
-                        </span>
-                      ) : (
-                        <span className="pl-2 font-mono text-slate-500">{entry.rank}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex size-8 items-center justify-center rounded-full bg-slate-800 text-xs font-bold uppercase text-slate-300">
-                          {entry.username.slice(0, 2)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-slate-100">
-                            {entry.username}
-                            {me ? <span className="ml-1.5 text-[10px] font-bold uppercase text-emerald-300">You</span> : null}
-                          </p>
-                          <p className="text-[11px] text-slate-500">
-                            {entry.wins}W · {entry.losses}L · {entry.totalPredictions} calls
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span className="inline-flex items-center gap-1.5 font-mono font-bold text-amber-200">
-                        <CoinIcon className="size-4 text-[6px]" />
-                        {formatGC(entry.balance)}
-                      </span>
-                    </td>
-                    <td className="hidden px-4 py-3 text-right font-mono text-slate-300 sm:table-cell">
-                      {entry.wins + entry.losses > 0 ? `${entry.winRate.toFixed(1)}%` : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {entry.currentStreak > 0 ? (
-                        <span className="inline-flex items-center gap-1 font-mono font-bold text-orange-300">
-                          <Flame className="size-3.5" aria-hidden />
-                          {entry.currentStreak}
-                        </span>
-                      ) : (
-                        <span className="font-mono text-slate-600">0</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+          <Skeleton className="h-64 rounded-[1.25rem]" />
+        </div>
+      ) : entries.length === 0 ? (
+        <p className="card mt-6 px-6 py-14 text-center text-sm text-zinc-500">No players yet.</p>
+      ) : (
+        <>
+          <div className="mt-8 grid grid-cols-3 items-end gap-2.5 sm:gap-4">
+            {ordered.map((entry, i) =>
+              entry ? (
+                <div key={entry.userId} className="animate-in" style={{ animationDelay: `${[80, 0, 140][i]}ms` }}>
+                  <PodiumCard entry={entry} me={entry.userId === user?.id} />
+                </div>
+              ) : (
+                <div key={`empty-${i}`} />
+              ),
+            )}
+          </div>
+
+          {rest.length > 0 ? (
+            <ul className="card mt-4 divide-y divide-line overflow-hidden animate-in">
+              {rest.map((entry) => (
+                <Row key={entry.userId} entry={entry} me={entry.userId === user?.id} />
+              ))}
+            </ul>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
